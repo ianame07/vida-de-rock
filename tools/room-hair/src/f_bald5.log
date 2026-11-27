@@ -1,0 +1,1256 @@
+Reading prompt from stdin...
+2026-11-27T20:32:00.523487Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-11-27T20:32:00.523711Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-hair/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a21eb5-2f60-7520-94a1-5b566060237a
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as f_bald5.png. Do not modify any other file.
+
+Attached images:
+1. f_bald5_tpl.png — a 1536x1024 sheet: a 3x2 grid of six 512x512 cells. Each cell is a frame (or a zoomed-in crop of a frame) of our pixel-art game character. Some cells show the character on a flat pure green (#00FF00) background, others show the character inside the bedroom scene (bed, pillow, wall, lamp, instruments).
+2. f_bald_ref.png — how this same character looks completely bald (head shape, skin tone, ears, outline).
+
+Task: in EVERY cell, remove ALL of the character's hair so the head is completely bald, exactly like the reference: a smooth bald scalp in the same skin tone, with the same dark outline around the head, ears visible. Keep the face (eyes, eyebrows, mouth), the head position, angle and size exactly as they are. Where the hair used to cover the background, fill in what is behind it: flat pure green #00FF00 in the green cells, and the matching wall, pillow, bed or scene pixels in the scene cells.
+
+Everything else must stay pixel-identical to the input: body, clothes, pose, instruments, scene, background and position in the cell. Only the hair area changes. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors, dark outlines, no gradients, no blur, no text, no borders between cells. Output size 1536x1024.
+
+2026-11-27T20:32:00.777433Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+2026-11-27T20:32:00.777540Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-11-27T20:32:00.978945Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-11-27T20:32:01.493058Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-11-27T20:32:01.778325Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+2026-11-27T20:32:01.782434Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll use the imagegen skill to edit the six frames, then composite the hair edits onto the original sheet and verify the output.
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "pwd; rg --files --hidden -g '"'!**/.git/**'"' -g '*bald*' -g 'AGENTS.md' ..; ls -la" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-hair/src
+../build-bald-templates.py
+../src/m_bald10_prompt.txt
+../src/f_bald8_prompt.txt
+../src/m_bald1_tpl.png
+../src/m_bald5_prompt.txt
+../src/f_bald4.log
+../src/f_bald5.log
+../src/f_bald6_tpl.png
+../src/m_bald8_prompt.txt
+../src/m_bald8_tpl.png
+../src/f_bald5_prompt.txt
+../src/m_bald10_tpl.png
+../src/m_bald3_tpl.png
+../src/f_bald_ref.png
+../src/f_bald4_tpl.png
+../src/f_bald2_prompt.txt
+../src/m_bald2_prompt.txt
+../src/m_bald7_prompt.txt
+../src/m_bald2_tpl.png
+../src/f_bald5_tpl.png
+../src/f_bald10_tpl.png
+../src/f_bald7_prompt.txt
+../src/f_bald6_prompt.txt
+../src/m_bald4_tpl.png
+../src/f_bald2_tpl.png
+../src/f_bald3_prompt.txt
+../src/m_bald5_tpl.png
+../src/m_bald3_prompt.txt
+../src/m_bald9_tpl.png
+../src/f_bald2.log
+../src/f_bald3.log
+../src/f_bald1.log
+../src/m_bald_ref.png
+../src/f_bald7_tpl.png
+../src/f_bald10_prompt.txt
+../src/f_bald1_tpl.png
+../src/m_bald1_prompt.txt
+../src/m_bald6_tpl.png
+../src/m_bald6_prompt.txt
+../src/f_bald3_tpl.png
+../src/f_bald1.png
+../src/f_bald4_prompt.txt
+../src/f_bald10.log
+../src/f_bald1_prompt.txt
+../src/f_bald8_tpl.png
+../src/f_bald9_tpl.png
+../src/m_bald9_prompt.txt
+../src/m_bald7_tpl.png
+../src/f_bald9_prompt.txt
+../src/m_bald4_prompt.txt
+total 19088
+drwxr-xr-x@ 53 rafaelduarteamaral  staff    1696 Nov 27 17:31 .
+drwxr-xr-x@  5 rafaelduarteamaral  staff     160 Nov 27 17:29 ..
+-rw-r--r--@  1 rafaelduarteamaral  staff   65700 Nov 27 17:31 f_bald1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  309527 Nov 27 17:31 f_bald1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   61337 Nov 27 17:32 f_bald10.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1564 Nov 27 17:28 f_bald10_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  157058 Nov 27 17:28 f_bald10_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald1_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  471188 Nov 27 17:28 f_bald1_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   52363 Nov 27 17:32 f_bald2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald2_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  517177 Nov 27 17:28 f_bald2_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   39348 Nov 27 17:32 f_bald3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald3_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  521003 Nov 27 17:28 f_bald3_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   38089 Nov 27 17:32 f_bald4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald4_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  326628 Nov 27 17:28 f_bald4_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   23665 Nov 27 17:32 f_bald5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald5_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  458866 Nov 27 17:28 f_bald5_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald6_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  486799 Nov 27 17:28 f_bald6_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald7_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  529770 Nov 27 17:28 f_bald7_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald8_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  580385 Nov 27 17:28 f_bald8_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald9_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  405462 Nov 27 17:28 f_bald9_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   79755 Nov 27 17:28 f_bald_ref.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   16224 Nov 27 17:28 frames.json
+-rw-r--r--@  1 rafaelduarteamaral  staff    1564 Nov 27 17:28 m_bald10_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  146916 Nov 27 17:28 m_bald10_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald1_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  430849 Nov 27 17:28 m_bald1_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald2_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  491221 Nov 27 17:28 m_bald2_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald3_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  555369 Nov 27 17:28 m_bald3_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald4_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  336266 Nov 27 17:28 m_bald4_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald5_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  451219 Nov 27 17:28 m_bald5_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald6_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  502107 Nov 27 17:28 m_bald6_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald7_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  523041 Nov 27 17:28 m_bald7_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald8_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  501403 Nov 27 17:28 m_bald8_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald9_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  479964 Nov 27 17:28 m_bald9_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   66867 Nov 27 17:28 m_bald_ref.png
+-rwxr-xr-x@  1 rafaelduarteamaral  staff     211 Nov 27 17:28 run.sh
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'which magick convert node python3 swift; sips -g pixelWidth -g pixelHeight f_bald5_tpl.png f_bald_ref.png /Users/rafaelduarteamaral/.codex/generated_images/01a21eb5-2f60-7520-94a1-5b566060237a/*.png; ls -l f_bald5.png' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 926ms:
+/opt/homebrew/bin/magick
+/opt/homebrew/bin/convert
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+/opt/homebrew/bin/python3
+/usr/bin/swift
+/Volumes/mac2/www/vida de rock/tools/room-hair/src/f_bald5_tpl.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+/Volumes/mac2/www/vida de rock/tools/room-hair/src/f_bald_ref.png
+  pixelWidth: 512
+  pixelHeight: 512
+/Users/rafaelduarteamaral/.codex/generated_images/01a21eb5-2f60-7520-94a1-5b566060237a/exec-7b17089f-df76-4589-8343-e0a5d8c25d34.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+ls: f_bald5.png: No such file or directory
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/roomhair5-grid.js <<'EOF'
+const {spawnSync} = require('node:child_process');
+const gen='/Users/rafaelduarteamaral/.codex/generated_images/01a21eb5-2f60-7520-94a1-5b566060237a/exec-7b17089f-df76-4589-8343-e0a5d8c25d34.png';
+function invoke(args) { const p=spawnSync('magick',args,{stdio:'inherit'}); if(p.status) process.exit(p.status); }
+for(let i=0;i<6;i++){
+ const x=(i%3)*512,y=Math.floor(i/3)*512;
+ const args=[];
+ for(const path of ['f_bald5_tpl.png',gen]){
+  args.push('(',path,'-crop',"'`288x264+${x+144}+${y+104}`,'"'+repage','-scale','200%','-font','Menlo','-pointsize','16');
+  let lines='',labels='';
+  for(let u=160;u<=420;u+=20){ const X=(u-144)*2; lines+="'`line ${X},0 ${X},527 `; labels+=`text ${X+1},20 '"'"'${u}'"' "'`; }
+  for(let v=120;v<=360;v+=20){ const Y=(v-104)*2; lines+=`line 0,${Y} 575,${Y} `; labels+=`text 2,${Y-3} '"'"'${v}'"' "'`; }
+  args.push('"'-stroke','rgba(0,255,255,0.37)','-strokewidth','1','-draw',lines,'-stroke','none','-fill','cyan','-draw',labels,')');
+ }
+ invoke([...args,'+append',"'`/tmp/roomhair5-grid${i}.png`]);
+}
+EOF
+node /tmp/roomhair5-grid.js' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 122ms:
+magick: unable to read font `Menlo' @ warning/annotate.c/RenderType/1026.
+magick: unable to read font `Menlo' @ error/annotate.c/RenderFreetype/1660.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -i '' 's@Menlo@/System/Library/Fonts/Menlo.ttc@' /tmp/roomhair5-grid.js
+node /tmp/roomhair5-grid.js" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 2573ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+codex
+The generated sheet has bald heads in all six frames. It also shifted some details, so I’ll use the original face and scene pixels wherever they were visible and take the scalp edits from the generated sheet.
+exec
+/bin/zsh -lc "magick f_bald5_tpl.png -depth 8 rgb:/tmp/roomhair5-original.rgb
+magick /Users/rafaelduarteamaral/.codex/generated_images/01a21eb5-2f60-7520-94a1-5b566060237a/*.png -depth 8 rgb:/tmp/roomhair5-generated.rgb
+cat > /tmp/roomhair5-map.js <<'EOF'
+const fs=require('node:fs');
+const orig=fs.readFileSync('/tmp/roomhair5-original.rgb');
+const gen=fs.readFileSync('/tmp/roomhair5-generated.rgb');
+function read(a,i,x,y) {const p=3*((y+(i>=3?512:0))*1536+x+(i%3)*512);return [a[p],a[p+1],a[p+2]];}
+function letter([r,g,b]) {
+ if(r>=205 && g>=120 && b>=62) return g-r/2>42?'S':'w';
+ if(r>=110 && r-g>34 && g-b>12) return 'm';
+ if(r<60 && g<44) return '#';
+ if(r<130 && r-g<=34) return 'h';
+ if(r<171 && g>95 && g-b>25) return 'j';
+ if(r>=167 && (r-g>20))return 'a';
+ return '.';
+}
+function map(i,a,xa,xb,ya,yb,d) {
+ console.log('     '+Array.from({length:(xb-xa)/d+1},(_,n)=>Math.floor((xa+n*d)/10)%10).join(''));
+ for(let y=ya;y<=yb;y+=d){let s='';for(let x=xa;x<=xb;x+=d)s+=letter(read(a,i,x,y));console.log(y+'  '+s);}
+}
+if(require.main===module) for(let i=0;i<6;i++) {console.log('SOURCE CELL '+i);map(i,orig,154,414,114,374,4);}
+module.exports={read,orig,gen,letter,map};
+EOF
+node /tmp/roomhair5-map.js | awk 'NR < 135'" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 318ms:
+SOURCE CELL 0
+     556677788999001112233344555667778899900111223334455566777889990011
+114  SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###############SSSSSSSSSSSSS#######
+118  SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###################mmSSSSSSh#######
+122  SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS##############################h#####
+126  SSSSSSSSSSSSSSSSSSSSS###########hhhhhhhhhhhh################SSSSS#
+130  SSSSSSSSSSSSSSSSSSSS###########hhhhhhhhhhhh#######SSSS######SSSSS#
+134  SSSSSSSSSSSSSSSSSSSS#########hhhhhhhhhhhhhhhhhhh##SSSS#####SSSSS##
+138  SSSSSSSSSSSSSSSSS####hhhhhhhhhhhhhhhhhhhhhhhhhhh####SS####SSSmm###
+142  SSSSSSSSSSSSSSS######hhhhhhhhhhhhhhhhhhhhhhhhhhhhh###S#h##SSS#####
+146  SSSSSSSSSSSSSSS#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####h##SSS#####
+150  SSSSSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###h#hSSS##Smm
+154  SSSSSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####hSSm##SSS
+158  SSSSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh####mSSSSSSSS
+162  SSSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh####mSSSSSSSm
+166  SSSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhh###mSSSSSSS#
+170  SSSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhhh##SSSSSSSh#
+174  SSSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhh########hhh##SSSmmmm##
+178  SSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##SSS.##hhh#mSSSSm###m
+182  SSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##SSSm##hhh#mSSSS###mm
+186  SSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###mSSSSm##hh#SSSSm##www
+190  SSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###SSSSSS##hh#SSSSh##mmm
+194  SSSSSSSS####hhhhhhhhhhhhhhhhhhhhhhhhhhhhh###SSSSm#####h#hmSS##mmmm
+198  SSSSSSSS####hhhhhhhhhhhhhhhhhhhhhhhhhhhhh###SSSS##########.S##mmmm
+202  SSSSSSSS####hhhhhhhhhhhhhhhhhhhhhhhhhhh###SSSSSS#hhh##########mmmm
+206  SSSSSSSS####hhhhhhhhhhhhhhhhhhhhhh########SSSSSShSSS####mh#####mmm
+210  SSSSSSSS####hhhhhhhhh##hhhhhhhhhhh#######hSSSSSSSSSS###hmmm####mmm
+214  SSSSSSSS###hhhhhhhhhh##hhhhhhhhh###jmSSSSSSSSSSSSh####hmmmmmh##mmm
+218  SSSSSSSS###hhhhhhhhhh#####hhhhhh###SSSSSSSSSSSSSm#####hmmmmm######
+222  SSSSSSSS###hhhhhhhhhh#####hhhhh###SS######mSSSSSm#####h.mmmm######
+226  SSSSSSSS###hhhhhhhhhh#####hhhh##hmSS######SSSSSSS######hmmmm###mmm
+230  SSSSSSSS###hhhhhhh##############SSS#mSS###SSSSSSS######hmmhh##wwww
+234  SSSSSSSS####hhhhhh###hhhhh######SSShSSS###SSSSSSSm#S##hmmmh###wwww
+238  SSSSSSS###hhhhhhhh###SSSSS##hh##SSSSSSS###SSSSSSSSSSh##hmmh##wwwww
+242  SSSSSSS##hhhhhh######SSSSS##hh##SSSSSSS###SSSSSSSSSSm###mmh##wwwww
+246  SSSSSSS##hhhhhhh#####SSSSS##hh##SSSSSSSh##SSSSSSSSSSS###mm##wwwwww
+250  SSSSSSS##hhh##h#hh###SSSSS##hhh#SSSSSSSSSSSSSSSSSSSSS###mm##mmmmmm
+254  SSSSSSS##hhh####hh###SSSSS##hh##SSSSSSSSSSSSSSSSSSSSS###mh##mmmmmm
+258  SSSSSSS##hhh####hh###mSSSw##hh##SSSSSSSSSSSSSSSSSSSSS###h###SSSSSS
+262  SSSSSS###hhh####hh###hSSSS##hh##SSSSSSSSSSSSSSSSSSSSS###h###SSSSSS
+266  SSSSSS###hhh####hhhh#######hhh##SSSSSSSSSSSSSSSSSSSSm##hh##mmmmmmm
+270  SSSS#####hhh####hhhh######hhhhh#SSSSSSSSSSSmmmmmmSSS##hm###mmmmmmm
+274  SSSS####hhhh####hhhhh#####hhhhh#SSSSSSSSSSSmmmmmSSSS###m###mmmmmmm
+278  SSSS####hhhh####hhhhh#####hhhh##SSSSSSSSSSSmmmmmSSSm##hh##mmmmmmmm
+282  SSSS####hhhh####hhhhhhh###hh###mSSSSSSSSSSSSSSSSSSS##mm###mmmmmmmm
+286  SSSS####hhh#####hhhhhhhh##hh###mSSSSSSSSSSSSSSSSSS##mmm###mmmmmmmm
+290  SSSSS########hhhhhhhhhhh##hh######mSSSSSSSSSSSSSm##hmmm###########
+294  ############hhhhhhhhhhhhhhhhh#####hmSSSSSSSSSSSS##hmmmh###########
+298  ############hhhhhhhhhhhhhhhhhhh#####SSSSSSSSm#####mmmh##h.........
+302  ############hhhhhhhh###hhhhhhhh###mmm############mmmm###hh.hhhhh..
+306  ############hhhhhhh#########hh####mwwh#########mmmmmm#############
+310  mmmmmmmmm###hhhhhhh###h#####hhhh##mSSwmw####hmmmmmmmm###wwwwwwwwww
+314  mmmmmmm####hhhhhhhh###hh##########mSSwww####hmmmmmmmj###wwwwwwwwww
+318  ##########hh##hhhhh###hh##########mSSwww####hmmmmmmm####mmmmmmmmmm
+322  ##############hhhhh###############mSSSwwh###jmmmmmmm###mmmmmmmmmmm
+326  SSSSSSSS######hhhh########mmmmm###mSSSSSSS####mmmmmm###mmmmm.mmmmm
+330  SSSSSSSSSSSS####h########jmmmmmm####SSSSSS###m##mmmh##mmmmmmmmmmmm
+334  wwwwwwwwwwww#############hmmmmmm####SSSSSSm##m##Smj###SSSSSSS##mmm
+338  mmmmmmmmmmmm###############mmmmmmm###SSSSSS##mmh#mj##SSSSSSSm##mmm
+342  mmmmmmmmmmmmmm#############mmmmmmmh##jSSSSS##mmm#mh##SSSSSSSm##mmm
+346  ######################hmmmm##mmmmmmh###SSSS##mmm##h##mmmmmmmm##mmm
+350  ######################hmmmm##mmh###h###hhhhhhh#################mmm
+354  ...mmmm.mmmmmmmmmm###hjmmmmhh#####hhh##hhhh..################mmmmm
+358  mmmmm.mmmmmmmmmmmm###mmmmmmmm####hmmm##hSSSS.###h###..m......mmmmm
+362  mmmmmmmmmmmmmmmmmm###mmmmmmmmhhhmmmmm###SSSSS###m###mmmmmmmmmmmmmm
+366  mmmmmmmmmmmmmmmmm###hmmmmmmmmmmmmmmmm###SSSSS###mh##mmmmmmmmmmmmmm
+370  mmmmmmmmmmmmmmmmm###hmmmmmmmmmmmmmmmm###SSSSS##hSh##mmmmmmmmmmmmmm
+374  mmmmmmmmmmmmmmmm###hmmmmmmmmSSmmmmmmm###SSSSS##hmh##mmmmmmmmmmmmmm
+SOURCE CELL 1
+     556677788999001112233344555667778899900111223334455566777889990011
+114  SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS####mmSSSSSSSSSSSSSSSSSSSSSSSSS
+118  SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS###################mmSSSSSSSSSSSSmm#
+122  SSSSSSSSSSSSSSSSSSSSSSSSSSSSS####################mmSSSSSSSSSSSSmm#
+126  SSSSSSSSSSSSSSSSSSSSSSSSSSS#######hhhhhhhh########################
+130  SSSSSSSSSSSSSSSSSSS############hhhhhhhhhhhh#######################
+134  SSSSSSSSSSSSSSSSSSS##########hhhhhhhhhhhhh#######SSS##mmmmmm##SSSS
+138  SSSSSSSSSSSSSSSS#############hhhhhhhhhhhhh########SS##mmmmmm##SSSS
+142  SSSSSSSSSSSSSSS####hhhhhhhhhhhhhhhhhhhhhhhhhhhhh###S##mmmmmm##SSSS
+146  SSSSSSSSSSSSSS#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhh######mmmmmm##SSSS
+150  SSSSSSSSSSSSS###h#hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###mmmmmm##SSSS
+154  SSSSSSSSSSSS####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh####mmmmm##SSSS
+158  SSSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##mmmm##SSSS
+162  SSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##mmmm######
+166  SSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###hhhhh###mmm######
+170  SSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###hhhhh###mmm##mmmm
+174  SSSSSSSSSSS###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####hhhhh###hmmmmmm
+178  SSSSSSS#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh######hhhhh###mmmmmmm
+182  SSSSSSS#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#hSSS##hhhh###mmmmmmm
+186  SSSSSSS####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#hSSS###hhh####wwwwww
+190  SSSSSSS#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hSSSS###hhhh####mmmm
+194  SSSSSSS#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hSSSS###hhhh####mmmm
+198  SSSSSSS####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###SSSSSSSS###hhh###mmmm
+202  SSSSSSS####hhhhhhhhhhhh#hhhhhhhhhhhhhhhh####mSSSSSSSS###hhh###mmmm
+206  SSSSSSS####hhhhhhhhhhhh#hhhhhhhhhhhhhhhh####SSSSSSSSS###hhh###mmmm
+210  SSSSSSS####hhhhhhhhh##hhhhhhhhhhh#########SSSSSSS#######hhh###mmmm
+214  SSSSSSS####hhhhhhhhh##hhhhhhhhhhh#########SSSSSSm#######hhh###mmmm
+218  SSSSSSS####hhhhhhhhh####hhhhhh####SSSSSSSSSSSSSSSSSSSS##hhh#######
+222  SSSSSSS####hhhhhhhhh#####hhhh####SSSSSSSSSSSSSSSSSSSmm##hh########
+226  SSSSSSS####hhhhhhhhh#####hhh#####SS#######SSSSSSS#######hh####mmmm
+230  SSSSSS#####hhhhhh##############SSmh#######SSSSSSm###########wwwwww
+234  SSSSS###hhhhhhhhh##############SS##SSm##hSSSSSSSSS##SS#####wwwwwww
+238  SSSSS###hhhhhhh#####SSSSh##hh##SSSSSSh##hSSSSSSSSS##SS#####wwwwwww
+242  SSSSS###hhhhhhh#####SSSSm##h###SSSSSSh##hSSSSSSSSS##SS#####wwwwwww
+246  SSSSS###hhhhhh######SSSSm##h###SSSSSSh##hSSSSSSSSS##SS#####wwwwwww
+250  SSSSS###hhh####hh###SSSSm##hh##SSSSSSh##hSSSSSSSSS##SS###wwwwwwwww
+254  SSSSS###hhh####hh###SSSSm##hh##SSSSSSm##hSSSSSSSSS.mSS###mmmmmmmmw
+258  SSSSS###hhh####hh###SSSS.##hh##SSSSSSSSSSSSSSSSSSSSSSS###mmmmmmmmw
+262  SSSSS###hhh####hhh##hSSSh##hh##SSSSSSSSSSSSSSSSSSSSSSS###SSSSSSSSS
+266  SS######hhh####hhh###hhh#hhhh##SSSSSSSSSSSSSSSSSSSSSSS###SSSSSSSSS
+270  SS#######hh####hhhh######hhhh##SSSSSSSSSSSSSSSSSSSSSSS###mmmmmmmmm
+274  SS############hhhhhh#####hhhh##SSSSSSSSSSSSSSSSSSSSSSm###mmmmmmmmm
+278  SS############hhhhhhhh###hhhh##SSSSSSSSSSSmmmmmmSSSSSm##mmmmmmmmmm
+282  SSS########hhhhhhhhhhh###hh###SSSSSSSSSSSSmmmmmmSSSSS####mmmmmmmmm
+286  SSSS#######hhhhhhhhhhh###hh###mSSSSSSSSSSSmmmmmmSSSh##h###mmmmmmmm
+290  SSSSSSSS###hhhhhhhhh####hhh####SSSSSSSSSSSSSSSSSSSm###hh##mmmmmmmm
+294  ###########hhhhhhhh###hhhhh######SSSSSSSSSSSSSSSSj####hh##########
+298  ###########hhhhhhhhhhhhhhhhhh######SSSSSSSSSSSSSm###hhhh##########
+302  ###########hhhhhhhh#hhhhhhhhh######mmhhhhhhhhhhh####hhhh##hhhh....
+306  ###########hhhhhhh##hhhhhh#hhhh##mwww#############hhhhh###########
+310  mmmmmm#######hhhhh##hhhh###hhhh##wwww############hhhhh##wwwwwwwwww
+314  mmmmmm#######hhhhh##hhh##########wwwwww#####hhhhhhhhhh##wwwwwwwwww
+318  #############hhhhh##hh###########Swwwww######hhhhhh####mmmmmmmmmmm
+322  #############hhhhh##hh###########SSSwww########hhhh####mmmmmmmmmmm
+326  SSSSSSSSSSS####hhh######mmmmmj###SSSSSS###.m#######mmmmmmmmmmmmmmm
+330  SSSSSSSSSSS####h########mmmmmm###hmSSSSmS##mh#####mmmmmmmmmmmmmmmm
+334  wwwwwwwwwwww###########hmmmmmmm####SSSSSS###m###SSSSSSSSSSS##mmmmm
+338  mmmmmmmmmmmm#############hmmmmm####SSSSSSS##mh##SSSSSSSSSSS##mmmmm
+342  mmmmmmmmmmmmmm###########mmmmmmmm###SSSSSS##mm##hSSSSSSSSSS##mmmmm
+346  mmmmmmmmmmmmmmmmm#####SSS##mmmmmmh###mSSSS##mm###SSSSSSSSSS##mmmmm
+350  ####################hSSSS##mmm#######hmmmm##mm###############mmmmm
+354  ####################hmmmS##jjj####m###hhhh##mm#############mmmmmmm
+358  mmm.mmmmmmmmmmmm###SmmmmmSS######mmh##hhhSS###mj##......########mm
+362  mmmmmmmmmmmmmmmm###Smmmmmmm####SSmmh##SSSSS###mm##mmmmm##########m
+366  mmmmmmmmmmmmmmmm###Smmmmmmmmmmmmmmmh##.SSSSh##mmm##mmm###SSSSSS###
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/roomhair5-compose.js <<'EOF'
+const fs=require('node:fs');
+const {orig,gen}=require('/tmp/roomhair5-map');
+const output=Buffer.from(orig);
+const mask=Buffer.alloc(1536*1024);
+const shapes=[
+  {
+    hair:'168,267 182,264 184,183 197,179 198,157 212,141 230,130 264,122 277,112 331,112 340,118 364,120 381,138 378,156 375,179 377,197 376,217 372,252 370,281 359,295 348,305 298,306 284,307 281,316 282,341 267,336 258,322 243,324 234,339 222,341 215,358 201,359 186,345 184,333 171,330 166,322 175,310 173,294 166,291',
+    face:'286,236 297,222 318,218 322,209 324,200 331,189 337,176 345,176 352,182 357,196 360,207 363,226 364,251 367,262 364,284 354,296 342,304 307,305 293,297 280,293 278,274 281,247',
+    ear:'232,232 253,231 257,237 257,260 251,266 233,264 228,256 228,240'
+  },
+  {
+    hair:'163,264 179,263 181,230 185,229 185,176 201,176 200,158 218,141 232,136 244,124 263,124 274,114 332,114 349,120 359,131 362,143 367,150 370,165 382,177 388,188 397,202 401,218 397,237 390,245 381,264 382,282 388,294 388,311 384,323 372,333 348,336 328,330 320,313 300,307 281,306 278,324 283,330 273,334 257,321 231,324 224,338 221,342 218,358 203,357 195,346 180,341 178,329 176,323 179,305 183,296 183,288 164,286 158,277',
+    face:'274,235 287,222 314,220 324,212 332,199 337,187 339,181 350,181 355,192 364,202 367,219 371,226 375,251 374,276 369,289 353,303 299,306 287,300 272,294 268,278 270,247',
+    ear:'231,233 251,231 255,237 256,257 250,266 233,267 228,261 228,240'
+  },
+  {
+    hair:'158,272 166,271 168,248 179,232 179,185 194,182 197,159 206,151 223,140 235,133 264,128 276,120 326,120 333,125 352,128 373,144 389,158 394,177 400,193 403,195 403,240 392,244 389,263 380,269 382,292 370,302 359,310 360,323 366,336 372,344 358,345 348,338 340,340 339,321 319,315 302,314 292,303 278,305 274,316 275,329 265,327 253,324 240,325 222,327 211,339 191,347 180,340 178,321 184,307 170,298 159,293 155,283',
+    face:'267,236 284,225 313,222 325,212 337,199 342,184 355,184 361,195 365,204 367,226 370,261 369,284 364,293 347,305 289,307 279,302 268,296 255,290 255,275 258,257',
+    ear:'226,231 250,232 253,239 253,262 248,268 227,268 222,263 223,240'
+  },
+  {
+    hair:'152,264 156,235 166,234 168,214 178,213 182,175 195,174 196,158 211,145 216,137 231,134 249,126 258,120 316,120 324,125 339,131 355,136 377,153 385,174 395,184 395,208 398,216 398,269 382,273 372,272 364,287 366,301 364,321 354,331 356,341 363,348 350,349 337,341 330,336 330,325 317,322 304,322 285,315 272,309 266,312 264,327 258,330 251,323 236,322 220,327 211,325 201,335 195,341 181,335 174,324 177,318 169,312 172,303 182,299 179,282 162,288 154,282',
+    face:'264,247 276,239 302,232 317,228 328,213 337,211 340,199 351,198 357,206 361,218 361,238 357,254 356,270 357,288 351,304 339,313 325,324 292,322 278,314 262,305 254,297 256,278 259,263',
+    ear:'219,239 239,239 245,244 246,269 240,273 219,273 216,267 216,246'
+  },
+  {
+    hair:'159,249 173,247 177,226 182,223 181,186 184,177 193,172 197,155 212,145 226,137 234,129 251,129 258,117 317,117 326,123 346,127 353,134 370,140 385,153 393,172 400,187 400,197 403,195 403,246 396,248 390,258 382,273 381,288 391,293 378,307 369,313 361,331 365,345 356,345 343,337 333,330 322,319 307,313 289,306 280,305 279,325 267,333 258,327 247,325 231,327 223,340 213,345 201,342 189,344 183,339 175,337 169,330 178,319 169,314 173,304 182,298 176,286 175,277 165,276 160,269 159,267',
+    face:'273,237 286,227 317,225 331,211 339,205 344,190 359,190 362,197 367,210 368,221 370,247 371,271 370,287 360,297 344,308 291,307 280,302 269,296 256,289 257,281 261,264 262,245',
+    ear:'232,232 252,231 256,237 255,261 251,267 232,267 227,260 228,239'
+  },
+  {
+    hair:'161,277 168,273 171,258 171,238 181,234 180,190 183,182 195,179 201,159 214,148 230,138 250,132 260,126 269,123 326,123 334,130 351,132 366,139 384,151 393,170 400,178 401,197 404,202 404,239 395,242 394,258 385,266 380,286 390,289 389,299 376,309 370,320 376,329 376,340 365,344 354,347 344,337 331,333 321,320 304,315 292,316 277,306 273,310 274,328 267,336 258,337 242,337 233,341 223,337 208,348 196,350 189,340 185,322 179,320 175,303 162,300 157,294',
+    face:'267,241 282,227 312,223 326,219 332,209 342,198 342,192 355,191 359,198 365,207 366,223 368,244 369,267 366,287 360,298 345,309 286,308 282,302 271,299 254,295 253,286 257,271 259,254',
+    ear:'226,235 247,234 252,240 252,265 249,270 227,270 222,264 222,242'
+  }
+];
+function parse(s){return s.split(' ').map(p=>p.split(',').map(Number));}
+function contains(poly,x,y) {
+ let inside=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const [a,b]=poly[i], [c,d]=poly[j];
+  if((b>y)"'!==(d>y) && x<(c-a)*(y-b)/(d-b)+a) inside=!inside;
+ }
+ return inside;
+}
+function distance(a,b){return Math.max(...a.map((v,i)=>Math.abs(v-b[i])));}
+const width=1536;
+function coord(i,x,y){return ((i>=3?512:0)+y)*width+x+(i%3)*512;}
+const pixel=(buf,p)=>[buf[p*3],buf[p*3+1],buf[p*3+2]];
+for(let i=0;i<6;i++){
+ const {hair,face,ear}=Object.fromEntries(Object.entries(shapes[i]).map(([k,v])=>[k,parse(v)]));
+ const trimTop=[292,292,291,284,284,293][i];
+ for(let y=110;y<365;y++)for(let x=150;x<410;x++){
+  if(!contains(hair,x+.5,y+.5)) continue;
+  const p=coord(i,x,y);
+  const original=pixel(orig,p);
+  const replacement=pixel(gen,p);
+  const [r,g,b]=original;
+  const [,gr,gb]=replacement;
+  if(contains(face,x+.5,y+.5)) {
+   if(r>145 && g>75) continue;
+   // Keep visible eyes, eyebrows, and the existing right cheek outline.
+   const eyeTop=[213,210,208,244,218,215][i];
+   const darkFeature=y>=eyeTop && (x>[291,280,274,274,276,272][i] && x<[354,364,361,358,363,363][i]) && y<[271,267,269,283,271,273][i];
+   if(darkFeature && (r<64 || (r>=64 && g<58))) continue;
+   const rightEdge=[355,366,363,350,361,361][i];
+   if(x>=rightEdge && y>[204,215,209,242,215,211][i] && y<[295,292,294,307,295,295][i]) continue;
+   const jawY=[298,298,299,314,300,301][i];
+   if(y>=jawY && x>=285) continue;
+  }
+  if(contains(ear,x+.5,y+.5) && r>130 && g>70) continue;
+  // Keep the already visible painted surfaces and warm costume pixels.
+  if(r>135 && r-g>34 && g-b>13 && !(contains(face,x+.5,y+.5) || contains(ear,x+.5,y+.5))) continue;
+  if(y<trimTop && (i>=2 || x<310) && r>166 && g>95 && b>58 && !(contains(face,x+.5,y+.5) || contains(ear,x+.5,y+.5))) continue;
+  if(y>=[313,316,316,323,321,324][i] && r>108 && g>80 && g-b>18) continue;
+  let source=replacement;
+  // Use the original stripe colors where the generated pixels depict bare wall.
+  const leftWall=(i===0&&x<231)||(i===1&&x<225)||(i===2&&x<205)||(i===3&&x<209)||(i===4&&x<218)||(i===5&&x<210);
+  const rightWall=i>=2 && x>[0,0,355,353,360,366][i] && y>=[0,0,315,323,314,320][i];
+  if(y>=trimTop && (leftWall || rightWall)){
+   const wallX=leftWall?144:415;
+   if(y<[340,346,338,334,338,345][i] || (leftWall&&x<[190,185,177,181,183,184][i])){
+    source=pixel(orig,coord(i,wallX,y));
+    if(distance(original,source)<[10,10,9,10,10,10][i]) continue;
+   }
+  }
+  if(distance(original,source)===0) continue;
+  const pos=p*3;
+  output[pos]=source[0];
+  output[pos+1]=source[1];
+  output[pos+2]=source[2];
+  mask[p]=255;
+ }
+}
+fs.writeFileSync('"'/tmp/roomhair5-output.rgb',output);
+fs.writeFileSync('/tmp/roomhair5-mask.gray',mask);
+EOF
+node /tmp/roomhair5-compose.js
+magick -size 1536x1024 -depth 8 rgb:/tmp/roomhair5-output.rgb -define png:color-type=2 /tmp/roomhair5-preview.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 585ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const {read,orig,gen}=require('/tmp/roomhair5-map');
+for(let i=0;i<6;i++){
+ console.log(i);for(const [x,y] of [[180,150],[400,171],[140,230],[430,230],[190,200],[264,188],[285,202],[315,208],[323,257],[312,267],[343,261],[330,294],[238,247],[243,258],[248,238],[283,239],[282,238],[264,290]]) console.log(x,y,read(orig,i,x,y).join(','),read(gen,i,x,y).join(','));
+}
+EOF" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+0
+180 150 238,175,126 239,171,124
+400 171 243,183,135 250,180,122
+140 230 236,174,126 239,171,123
+430 230 223,137,89 232,141,88
+190 200 28,17,15 238,173,125
+264 188 71,49,49 250,182,127
+285 202 93,68,63 249,180,126
+315 208 12,9,7 9,6,4
+323 257 249,189,139 253,184,129
+312 267 247,184,133 251,184,129
+343 261 249,189,137 253,186,131
+330 294 248,188,137 252,187,133
+238 247 231,168,125 253,185,132
+243 258 243,185,137 171,91,61
+248 238 242,185,142 23,11,6
+283 239 234,178,134 251,184,130
+282 238 234,178,134 251,185,130
+264 290 84,58,56 26,13,8
+1
+180 150 238,175,126 239,171,123
+400 171 36,20,14 14,2,1
+140 230 235,174,126 238,171,123
+430 230 225,137,89 233,140,90
+190 200 25,16,15 238,172,125
+264 188 87,63,61 251,183,129
+285 202 74,52,52 250,182,129
+315 208 21,11,10 6,0,0
+323 257 249,191,139 253,189,133
+312 267 249,187,135 253,188,131
+343 261 249,186,135 254,189,134
+330 294 247,189,144 253,187,133
+238 247 240,170,121 253,178,116
+243 258 239,169,117 180,94,61
+248 238 246,191,144 12,7,4
+283 239 242,182,131 237,181,135
+282 238 242,182,131 249,190,143
+264 290 29,19,18 12,6,5
+2
+180 150 238,179,128 240,171,123
+400 171 239,178,129 238,170,122
+140 230 238,176,128 239,170,123
+430 230 239,176,128 239,170,123
+190 200 45,29,28 238,172,125
+264 188 99,69,63 252,184,130
+285 202 60,40,39 251,185,132
+315 208 34,23,22 11,2,1
+323 257 249,198,151 251,186,131
+312 267 253,199,147 254,188,134
+343 261 249,191,137 252,186,130
+330 294 250,193,141 252,184,129
+238 247 249,184,129 251,175,118
+243 258 249,180,123 178,92,62
+248 238 247,186,128 195,151,116
+283 239 21,13,9 8,0,0
+282 238 21,13,9 8,4,1
+264 290 29,17,15 26,8,5
+3
+180 150 237,177,128 239,171,123
+400 171 239,177,129 237,168,122
+140 230 238,174,126 239,171,125
+430 230 238,176,128 237,169,121
+190 200 56,39,37 239,174,126
+264 188 75,52,50 253,186,133
+285 202 79,53,51 253,186,131
+315 208 101,71,65 252,187,132
+323 257 252,194,139 254,192,137
+312 267 255,209,159 246,184,131
+343 261 249,189,144 251,183,130
+330 294 253,193,140 254,192,138
+238 247 250,205,158 252,185,131
+243 258 206,153,119 158,84,52
+248 238 67,48,42 250,201,152
+283 239 249,191,137 221,163,124
+282 238 249,191,137 254,201,148
+264 290 248,186,132 253,187,130
+4
+180 150 239,178,128 239,172,123
+400 171 239,177,128 237,171,124
+140 230 238,176,128 239,171,123
+430 230 238,177,128 238,170,124
+190 200 27,14,13 239,172,125
+264 188 90,62,57 252,184,132
+285 202 95,67,62 251,185,131
+315 208 101,71,62 249,184,129
+323 257 253,203,155 253,188,134
+312 267 251,203,155 252,190,137
+343 261 252,195,138 253,186,130
+330 294 252,194,147 251,186,131
+238 247 249,188,137 251,175,115
+243 258 249,185,133 176,91,58
+248 238 251,214,164 210,156,113
+283 239 180,134,98 24,11,4
+282 238 180,134,98 151,110,80
+264 290 30,17,15 76,53,34
+5
+180 150 239,179,128 239,173,124
+400 171 239,178,128 239,171,124
+140 230 237,174,126 237,169,121
+430 230 239,177,128 237,169,121
+190 200 25,13,13 239,172,125
+264 188 98,70,65 252,184,131
+285 202 68,44,42 252,185,132
+315 208 100,73,66 249,182,126
+323 257 247,198,150 252,188,135
+312 267 254,204,151 253,190,137
+343 261 250,196,144 253,186,131
+330 294 252,199,149 252,187,131
+238 247 249,189,134 251,178,121
+243 258 247,180,122 188,109,68
+248 238 41,24,15 243,196,147
+283 239 29,18,16 15,11,9
+282 238 29,18,16 14,5,2
+264 290 21,13,13 249,200,149
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const fs=require('fs');
+let s=fs.readFileSync('/tmp/roomhair5-compose.js','utf8');
+s=s.replace('const trimTop=[292,292,291,284,284,293][i];',"'`const trimTop=[292,292,290,283,283,292][i];
+ const scalpRightLimit=[371,381,382,374,381,382][i];
+ const scalpBounds=[];
+ for(let y=130;y<trimTop;y++){
+  // Locate the generated dark outline, independently of the face color.
+  let left=-1,right=-1;
+  const limit=(i<=1&&y<190)
+    ? Math.min(scalpRightLimit,[357,358][i]+Math.max(0,y-[177,167][i]))
+    : scalpRightLimit;
+  for(let x=194;x<limit;x++){
+   const [r,g,b]=pixel(gen,coord(i,x,y));
+   if(r<65 && g<55 && b<50){if(left<0) left=x;right=x;}
+  }
+  scalpBounds[y]=left<0?[-1,-1]:[left-1,right+1];
+ }
+ function plaster(x,y) {
+  const a=pixel(orig,coord(i,139+Math.floor((x-150)/15),y));
+  if(i<2) return a;
+  const b=pixel(orig,coord(i,429+Math.floor((x-390)/15),y));
+  const weight=Math.max(0,Math.min(1,(x-155)/235));
+  return a.map((value,k)=>Math.round(value+(b[k]-value)*weight));
+ }`);
+s=s.replace('"'if("'!contains(hair,x+.5,y+.5)) continue;'"',"'`const wallToWall=y<trimTop && (i>=2 || x<[309,309][i] || (i===0&&y>=137&&x<354) || (i===1&&y>=140&&x<348));
+  const inHair=contains(hair,x+.5,y+.5);
+  const sideTrim=y>=trimTop && y<=[348,353,344,342,347,350][i] &&
+    (x<[195,201,198,193,203,200][i] || (i>=2 && x>[0,0,374,370,366,379][i]));
+  if(!inHair && !wallToWall && !sideTrim) continue;`);
+s=s.replace('"'const [,gr,gb]=replacement;',"'`const oldFace=contains(face,x+.5,y+.5);
+  const oldEar=contains(ear,x+.5,y+.5);
+  const pureWall=wallToWall?plaster(x,y):null;
+  const onNewHead=y>=130&&y<trimTop&&x>=scalpBounds[y][0]&&x<=scalpBounds[y][1];
+  if(wallToWall && !inHair && distance(original,pureWall)<17) continue;
+  if(wallToWall && !onNewHead && !oldFace && !oldEar && distance(original,pureWall)<9) continue;
+  if(!inHair && !wallToWall && sideTrim){
+   const sample=pixel(orig,coord(i,x<230?140:427,y));
+   if(distance(original,sample)<14 || r>125) continue;
+  }`);
+s=s.replace('"'if(contains(face,x+.5,y+.5)) {','if(oldFace) {');
+s=s.replace('if(contains(ear,x+.5,y+.5) && r>130 && g>70) continue;', 'if(oldEar && r>130 && g>70) continue;');
+s=s.replace('if(y<trimTop && (i>=2 || x<310) && r>166 && g>95 && b>58 && "'!(contains(face,x+.5,y+.5) || contains(ear,x+.5,y+.5))) continue;'"',"'`if(y<trimTop && !wallToWall && (i>=2 || x<310) && r>166 && g>95 && b>58 && !oldFace && !oldEar) continue;`);
+s=s.replace('"'let source=replacement;',"'`let source=replacement;
+  if(wallToWall && !onNewHead && !oldFace && !oldEar) {
+   source=pureWall;
+  } else if ((onNewHead || oldFace || oldEar) && replacement[0]>191 && replacement[1]>108 && replacement[2]>64) {
+   const [dr,dg,db]=[[-4,3,7],[-4,2,6],[-2,8,12],[-1,5,8],[-1,11,14],[-1,10,13]][i];
+   source=[replacement[0]+dr,Math.min(255,replacement[1]+dg),Math.min(255,replacement[2]+db)];
+  }`);
+s=s.replace('"'if(y>=trimTop && (leftWall || rightWall)){','if(y>=trimTop && (leftWall || rightWall || sideTrim)){');
+s=s.replace('const wallX=leftWall?144:415;', 'const wallX=(leftWall || (sideTrim&&x<230))?144:415;');
+s=s.replace('if(y<[340,346,338,334,338,345][i] || (leftWall&&x<[190,185,177,181,183,184][i])){','if(sideTrim || y<[340,346,338,334,338,345][i] || (leftWall&&x<[190,185,177,181,183,184][i])){');
+fs.writeFileSync('/tmp/roomhair5-compose.js',s);
+EOF
+node /tmp/roomhair5-compose.js
+magick -size 1536x1024 -depth 8 rgb:/tmp/roomhair5-output.rgb -define png:color-type=2 /tmp/roomhair5-preview.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1168ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const fs=require('node:fs');const {read,orig}=require('/tmp/roomhair5-map');const out=fs.readFileSync('/tmp/roomhair5-output.rgb');
+for(let i=2;i<6;i++){console.log(i);for(const [x,y] of [[264,120],[327,125],[331,126],[266,129],[357,139],[371,148],[403,203],[382,165],[401,237],[170,254],[185,218],[173,271],[187,332],[207,336],[365,332]]) console.log(x,y,read(orig,i,x,y),read(out,i,x,y));}
+EOF" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+2
+264 120 [ 114, 75, 52 ] [ 240, 179, 129 ]
+327 125 [ 139, 95, 65 ] [ 139, 95, 65 ]
+331 126 [ 241, 179, 128 ] [ 241, 179, 128 ]
+266 129 [ 31, 20, 18 ] [ 240, 179, 128 ]
+357 139 [ 220, 164, 115 ] [ 220, 164, 115 ]
+371 148 [ 218, 160, 112 ] [ 218, 160, 112 ]
+403 203 [ 238, 176, 128 ] [ 238, 176, 128 ]
+382 165 [ 239, 178, 128 ] [ 239, 178, 128 ]
+401 237 [ 239, 176, 128 ] [ 239, 176, 128 ]
+170 254 [ 16, 9, 10 ] [ 237, 176, 128 ]
+185 218 [ 22, 14, 12 ] [ 238, 176, 128 ]
+173 271 [ 22, 13, 11 ] [ 237, 173, 126 ]
+187 332 [ 187, 112, 65 ] [ 187, 112, 65 ]
+207 336 [ 14, 8, 4 ] [ 10, 0, 0 ]
+365 332 [ 39, 21, 18 ] [ 39, 21, 18 ]
+3
+264 120 [ 93, 61, 44 ] [ 240, 179, 129 ]
+327 125 [ 240, 179, 129 ] [ 240, 179, 129 ]
+331 126 [ 240, 179, 129 ] [ 240, 179, 129 ]
+266 129 [ 27, 14, 13 ] [ 240, 179, 129 ]
+357 139 [ 241, 180, 130 ] [ 241, 180, 130 ]
+371 148 [ 240, 179, 128 ] [ 240, 179, 128 ]
+403 203 [ 238, 177, 128 ] [ 238, 177, 128 ]
+382 165 [ 239, 177, 129 ] [ 239, 177, 129 ]
+401 237 [ 238, 176, 127 ] [ 238, 176, 127 ]
+170 254 [ 65, 43, 39 ] [ 237, 175, 128 ]
+185 218 [ 27, 17, 14 ] [ 237, 175, 126 ]
+173 271 [ 42, 26, 25 ] [ 237, 174, 126 ]
+187 332 [ 23, 12, 10 ] [ 195, 109, 67 ]
+207 336 [ 17, 9, 10 ] [ 17, 9, 10 ]
+365 332 [ 195, 110, 69 ] [ 195, 110, 69 ]
+4
+264 120 [ 28, 19, 15 ] [ 240, 179, 128 ]
+327 125 [ 251, 200, 139 ] [ 251, 200, 139 ]
+331 126 [ 181, 131, 91 ] [ 181, 131, 91 ]
+266 129 [ 66, 46, 42 ] [ 240, 178, 129 ]
+357 139 [ 54, 36, 26 ] [ 241, 180, 128 ]
+371 148 [ 117, 81, 56 ] [ 241, 179, 129 ]
+403 203 [ 238, 176, 128 ] [ 238, 176, 128 ]
+382 165 [ 178, 119, 78 ] [ 178, 119, 78 ]
+401 237 [ 91, 59, 41 ] [ 239, 177, 128 ]
+170 254 [ 43, 27, 25 ] [ 237, 174, 128 ]
+185 218 [ 27, 18, 18 ] [ 238, 175, 128 ]
+173 271 [ 209, 152, 99 ] [ 209, 152, 99 ]
+187 332 [ 45, 23, 17 ] [ 195, 107, 66 ]
+207 336 [ 21, 12, 13 ] [ 21, 12, 13 ]
+365 332 [ 196, 109, 67 ] [ 196, 109, 67 ]
+5
+264 120 [ 241, 179, 128 ] [ 241, 179, 128 ]
+327 125 [ 241, 179, 128 ] [ 241, 179, 128 ]
+331 126 [ 240, 178, 128 ] [ 240, 178, 128 ]
+266 129 [ 27, 18, 17 ] [ 240, 179, 130 ]
+357 139 [ 242, 181, 129 ] [ 242, 181, 129 ]
+371 148 [ 241, 180, 129 ] [ 241, 180, 129 ]
+403 203 [ 239, 177, 128 ] [ 239, 177, 128 ]
+382 165 [ 239, 180, 129 ] [ 239, 180, 129 ]
+401 237 [ 225, 167, 118 ] [ 225, 167, 118 ]
+170 254 [ 238, 176, 128 ] [ 238, 176, 128 ]
+185 218 [ 5, 3, 7 ] [ 239, 176, 128 ]
+173 271 [ 40, 25, 16 ] [ 237, 174, 128 ]
+187 332 [ 3, 0, 2 ] [ 241, 171, 112 ]
+207 336 [ 23, 13, 12 ] [ 241, 173, 116 ]
+365 332 [ 17, 8, 6 ] [ 243, 175, 123 ]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const fs=require('node:fs');let s=fs.readFileSync('/tmp/roomhair5-compose.js','utf8');
+s=s.replace('function plaster(x,y) {',"'`function nearOldHair(x,y) {
+  for(let dy=-4;dy<=4;dy+=2) for(let dx=-4;dx<=4;dx+=2) {
+   if(y+dy>=trimTop) continue;
+   const [r,g,b]=pixel(orig,coord(i,x+dx,y+dy));
+   if(r<115 && g<82 && b<77) return true;
+  }
+  return false;
+ }
+ function plaster(x,y) {`);
+s=s.replace('"'if(wallToWall && "'!inHair && distance(original,pureWall)<17) continue;'"','if(wallToWall && "'!inHair && (distance(original,pureWall)<4 || !nearOldHair(x,y))) continue;'"');
+s=s.replace('if(wallToWall && "'!onNewHead && !oldFace && !oldEar && distance(original,pureWall)<9) continue;'"',"'`if(wallToWall && !onNewHead && !oldFace && !oldEar) {
+   if(distance(original,pureWall)>=4 && (inHair || nearOldHair(x,y))) {
+    const pos=p*3;
+    output[pos]=pureWall[0];output[pos+1]=pureWall[1];output[pos+2]=pureWall[2];mask[p]=255;
+   }
+   continue;
+  }`);
+s=s.replace('"'if(r>145 && g>75) continue;',"'`if(r>145 && g>75) {
+    const [nr,ng,nb]=replacement;
+    // Preserve the visible base skin. The very dark edge between bangs and skin is replaced.
+    if(r>=190 || nr<195 || ng<120 || nb<65) continue;
+   }`);
+s=s.replace('"'x>[0,0,374,370,366,379][i]', 'x>[0,0,374,364,358,374][i]');
+s=s.replace('if(distance(original,sample)<14 || r>125) continue;', 'if(distance(original,sample)<14 || r>165) continue;');
+fs.writeFileSync('/tmp/roomhair5-compose.js',s);
+EOF
+node /tmp/roomhair5-compose.js
+magick -size 1536x1024 -depth 8 rgb:/tmp/roomhair5-output.rgb -define png:color-type=2 /tmp/roomhair5-preview.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 848ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "magick /tmp/roomhair5-preview.png -crop 237x235+680+119 +repage -scale 200% /tmp/roomhair5-detail1.png
+magick /tmp/roomhair5-preview.png -crop 244x240+659+628 +repage -scale 200% /tmp/roomhair5-detail4.png
+magick identify -format '%m %wx%h %[channels] %[colorspace] %z-bit\\n' f_bald5_tpl.png /tmp/roomhair5-preview.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 96ms:
+PNG 1536x1024 srgb  3.0 sRGB 8-bit
+PNG 1536x1024 srgb  3.0 sRGB 8-bit
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed 's@\\[.f_bald5_tpl.png.,gen\\]@[\"/tmp/roomhair5-preview.png\",gen]@;s@roomhair5-grid@roomhair5-prevgrid@' /tmp/roomhair5-grid.js > /tmp/roomhair5-pgrid.js
+node /tmp/roomhair5-pgrid.js" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1297ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const fs=require('node:fs');let s=fs.readFileSync('/tmp/roomhair5-compose.js','utf8');
+s=s.replace('const orig', 'const orig'); 
+s=s.replace('const inHair=contains(hair,x+.5,y+.5);',"'`const lampEdge=i===1 && y>=146 && y<=213 &&
+   Math.abs(x-(355+(y-146)*0.72))<10;
+  const inHair=contains(hair,x+.5,y+.5) || lampEdge;`);
+s=s.replace('"'if(r>=190 || nr<195 || ng<120 || nb<65) continue;',"'`const facialFeatureX=[295,283,278,276,277,277][i];
+    const eyebrowFirst=[198,208,208,232,208,208][i];
+    const browGapLeft=[321,325,320,314,324,321][i];
+    const browGapRight=[342,345,343,339,345,344][i];
+    const browZone=(y<eyebrowFirst) || (x>=browGapLeft && x<browGapRight && y<eyebrowFirst+13);
+    const cheekEdge=x<facialFeatureX && y>=236 && y<=[295,293,295,310,296,295][i];
+    const fringe=(browZone || cheekEdge) && r<245 && nr>=241 && ng>=162 && nb>=97 && nearOldHair(x,y);
+    if(!fringe) continue;`);
+s=s.replace('"'if(darkFeature && (r<64 || (r>=64 && g<58))) continue;',"'`const outsideVisibleFeature=(x>=[322,323,324,322,324,323][i] && x<[342,344,345,341,346,344][i] && y<[214,222,222,245,228,225][i]);
+   if(darkFeature && !outsideVisibleFeature && (r<64 || (r>=64 && g<58))) continue;`);
+s=s.replace('"'if(r>135 && r-g>34', 'if("'!lampEdge && r>135 && r-g>34'"');
+s=s.replace('if(y<trimTop && "'!wallToWall'"', 'if("'!lampEdge && y<trimTop && !wallToWall'"');
+s=s.replace('let source=replacement;',"'`if(lampEdge && !contains(hair,x+.5,y+.5) && !(r<135 && replacement[0]>135)) continue;
+  let source=replacement;`);
+fs.writeFileSync('"'/tmp/roomhair5-compose.js',s);
+EOF
+node /tmp/roomhair5-compose.js
+magick -size 1536x1024 -depth 8 rgb:/tmp/roomhair5-output.rgb -define png:color-type=2 /tmp/roomhair5-preview.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 821ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const {map,orig}=require('/tmp/roomhair5-map');for(let i=0;i<2;i++){console.log(i);map(i,orig,264,358,104,132,2);}
+EOF" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+0
+     666777778888899999000001111122222333334444455555
+104  SSSSSSSSSSSSSSSS####SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+106  SSSSSSSSSSSSSSSS####mmmmmmSSSSSSSSSSSSSSSSSSSSSS
+108  SSSSSSSSSSSSSSSS####mmmmmmmmSSSSSSSSSSSSSSSSSSSS
+110  SSSSSSSSSSSSSSSS####mmmmmmmmSSSSSSSSSSSSSSSSSSSS
+112  SSSSSSSSSSSSSSSSSS########mmmSSSSSSSSSSSSSSSSSSS
+114  SSSSSSS#############################SSSSSSSSSSSS
+116  SSSSSSS######################################mmm
+118  SSSSSSS######################################mmm
+120  SSSSSS#######################################mmm
+122  SS#S############################################
+124  SS#######hhhhhhhhhhhhhhhhhhhhhh#################
+126  #########hhhhhhhhhhhhhhhhhhhhhhh################
+128  #########hhhhhhhhhhhhhhhhhhhhh##################
+130  #######hhhhhhhhhhhhhhhhhhhhhhh##############SSSS
+132  ######hhhhhhhhhhhhhhhhhhhhhhhh###############SSS
+1
+     666777778888899999000001111122222333334444455555
+104  SSSSSSSSSSSSS####SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+106  SSSSSSSSSSSSS####SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+108  SSSSSSSSSSSSS####mmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
+110  SSSSSSSSSSSSS####mmmmmmmmSSSSSSSSSSSSSSSSSSSSSSS
+112  SSSSSSSSSSSSS####mmmmmmmmSSSSSSSSSSSSSSSSSSSSSSS
+114  SSSSSSSSSSSSSSS########mmmSSSSSSSSSSSSSSSSSSSSSS
+116  SSSS#############################SSSSSSSSSSSSSSS
+118  SSSS######################################mmmmSS
+120  SSSS######################################mmmmSS
+122  SSS#######################################mmmmSS
+124  S###############################################
+126  #############hhhhhhhhhhhhhhh####################
+128  ######hhhhhhhhhhhhhhhhhhhhhhhhh#################
+130  ######hhhhhhhhhhhhhhhhhhhhhhhh##################
+132  ####hhhhhhhhhhhhhhhhhhhhhhhhh#############SSSSSS
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const fs=require('node:fs');let s=fs.readFileSync('/tmp/roomhair5-compose.js','utf8');
+s=s.replace('const wallToWall=y<trimTop',"'`if(i<=1 && y<=[120,122][i] && x>=[300,294][i]) continue;
+  if(y<[112,115,119,120,117,123][i]) continue;
+  const wallToWall=y<trimTop`);
+s=s.replace('"'if(oldFace) {',"'`const fringeStart=[274,264,254,252,255,252][i];
+  const fringeEnd=[294,282,275,273,276,275][i];
+  const fringeBottom=[293,291,291,308,293,294][i];
+  const cheekHairEdge=y>=245 && y<fringeBottom && x>=fringeStart && x<fringeEnd &&
+    r<244 && replacement[0]>=240 && replacement[1]>=158 && replacement[2]>=98 && nearOldHair(x,y);
+  if(oldFace && !cheekHairEdge) {`);
+s=s.replace('"'if("'!lampEdge && r>135'"', 'if("'!lampEdge && !cheekHairEdge && r>135'"');
+fs.writeFileSync('/tmp/roomhair5-compose.js',s);
+EOF
+node /tmp/roomhair5-compose.js
+magick -size 1536x1024 -depth 8 rgb:/tmp/roomhair5-output.rgb -define png:color-type=2 /tmp/roomhair5-preview.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1071ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "if [ -e f_bald5.png ]; then
+  cmp /tmp/roomhair5-preview.png f_bald5.png
+else
+  cp -n /tmp/roomhair5-preview.png f_bald5.png
+fi
+magick identify -format '%m %wx%h\\n' f_bald5.png
+magick f_bald5.png -depth 8 rgb:/tmp/roomhair5-verified.rgb
+node - <<'EOF'
+const fs=require('node:fs');
+const base=fs.readFileSync('/tmp/roomhair5-original.rgb');
+const result=fs.readFileSync('/tmp/roomhair5-verified.rgb');
+const mask=fs.readFileSync('/tmp/roomhair5-mask.gray');
+if(result.length"'!==1536*1024*3 || base.length!==result.length) throw new Error('"'Unexpected dimensions');
+const changed=Array(6).fill(0);
+let green=0;
+for(let k=0;k<mask.length;k++){
+ const p=k*3;
+ if(base[p]===0 && base[p+1]===255 && base[p+2]===0) green++;
+ const differs=base[p]"'!==result[p] || base[p+1]!==result[p+1] || base[p+2]!==result[p+2];
+ if(differs!==Boolean(mask[k])) throw new Error('"'Unexpected pixel difference at '+k);
+ if(differs) changed[3*Math.floor(k/(1536*512))+Math.floor((k%1536)/512)]++;
+}
+console.log('Edited pixels by cell:', changed.join(', '));
+console.log('Source pure-green pixels:',green);
+EOF" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 83ms:
+PNG 1536x1024
+Edited pixels by cell: 27882, 30921, 30859, 32177, 32588, 31050
+Source pure-green pixels: 0
+
+hook: PostToolUse
+hook: PostToolUse Completed

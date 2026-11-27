@@ -1,0 +1,11 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as play_m_bateria.png. Do not modify any other file. Composite your drawing over the original template so that everything you do not need to change (wall, baseboard, floor, amplifier) stays pixel-identical in every cell.
+
+Attached images:
+1. play_tpl_m_bateria.png — 1536x1024 sprite-sheet template: a 3x2 grid of six 512x512 cells showing the same pixel-art bedroom view with the drum kit and a guitar amplifier. Cell 1 (top-left) also contains the character standing; it is there as the exact reference for his size, proportions and palette.
+2. m_sheet.png — reference of the same character (messy dark brown hair, dark hooded jacket open over a white t-shirt, blue jeans, white sneakers).
+
+Task: turn the template into a frame-by-frame animation sheet of this character PRACTICING the drum kit in his bedroom. Keep cell 1 unchanged. Cells 2 to 6 (reading order left to right, top row then bottom row) are five frames of a looping playing animation; the character stays at the same spot and at the same scale as in cell 1 in all five frames, only his arms, hands, head and body sway change between frames so that the loop reads as continuous playing.
+
+He is sitting on a small black drum stool BEHIND the drum kit (the kit stays exactly where it is and is drawn in front of his legs), holding one drumstick in each hand. Loop: cell 2 right stick raised high, left stick on the snare; cell 3 right stick hitting the hi-hat/crash cymbal (cymbal tilted a little), left stick raised; cell 4 left stick hitting the snare, right stick raised, head nodding; cell 5 both sticks hitting the toms, body leaning forward; cell 6 right stick crashing the cymbal with the arm extended, mouth open with energy.
+
+Always draw complete arms, hands and fingers. Same instrument design, colors and size as in the template. Style identical to the source: chunky retro pixel art, flat colors with 2-3 shades, thick dark outlines, no gradients, no blur, no text, no labels, no motion lines, no music notes, no borders or gaps between cells. Output size 1536x1024.

@@ -1,0 +1,1226 @@
+{
+ "m": [
+  {
+   "name": "m_bald1",
+   "cells": [
+    {
+     "file": "character/m/idle_0.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/idle_1.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/idle_2.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/idle_3.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/walk_0.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/walk_1.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    }
+   ]
+  },
+  {
+   "name": "m_bald2",
+   "cells": [
+    {
+     "file": "character/m/walk_2.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/walk_3.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/walk_4.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/m/walk_5.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 0,
+     "crop": [
+      56,
+      90,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 1,
+     "crop": [
+      43,
+      92,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "m_bald3",
+   "cells": [
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 2,
+     "crop": [
+      58,
+      87,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 3,
+     "crop": [
+      67,
+      69,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 4,
+     "crop": [
+      14,
+      76,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 5,
+     "crop": [
+      10,
+      75,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 6,
+     "crop": [
+      0,
+      82,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 7,
+     "crop": [
+      0,
+      88,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "m_bald4",
+   "cells": [
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 8,
+     "crop": [
+      0,
+      88,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 9,
+     "crop": [
+      0,
+      88,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_m.png",
+     "cell": 10,
+     "crop": [
+      0,
+      88,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/lamp_switch_m.png",
+     "cell": 0,
+     "crop": [
+      176,
+      107,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/lamp_switch_m.png",
+     "cell": 1,
+     "crop": [
+      177,
+      107,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/lamp_switch_m.png",
+     "cell": 2,
+     "crop": [
+      172,
+      105,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "m_bald5",
+   "cells": [
+    {
+     "file": "room/lamp_switch_m.png",
+     "cell": 3,
+     "crop": [
+      180,
+      108,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/lamp_switch_m.png",
+     "cell": 4,
+     "crop": [
+      172,
+      106,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_guitarra.png",
+     "cell": 0,
+     "crop": [
+      38,
+      106,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_guitarra.png",
+     "cell": 1,
+     "crop": [
+      46,
+      114,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_guitarra.png",
+     "cell": 2,
+     "crop": [
+      48,
+      109,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_guitarra.png",
+     "cell": 3,
+     "crop": [
+      36,
+      103,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "m_bald6",
+   "cells": [
+    {
+     "file": "room/play_m_guitarra.png",
+     "cell": 4,
+     "crop": [
+      16,
+      104,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_violao.png",
+     "cell": 0,
+     "crop": [
+      36,
+      104,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_violao.png",
+     "cell": 1,
+     "crop": [
+      38,
+      111,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_violao.png",
+     "cell": 2,
+     "crop": [
+      36,
+      112,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_violao.png",
+     "cell": 3,
+     "crop": [
+      35,
+      103,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_violao.png",
+     "cell": 4,
+     "crop": [
+      31,
+      103,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "m_bald7",
+   "cells": [
+    {
+     "file": "room/play_m_baixo.png",
+     "cell": 0,
+     "crop": [
+      40,
+      103,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_baixo.png",
+     "cell": 1,
+     "crop": [
+      45,
+      111,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_baixo.png",
+     "cell": 2,
+     "crop": [
+      41,
+      106,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_baixo.png",
+     "cell": 3,
+     "crop": [
+      38,
+      101,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_baixo.png",
+     "cell": 4,
+     "crop": [
+      46,
+      108,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_bateria.png",
+     "cell": 0,
+     "crop": [
+      61,
+      56,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "m_bald8",
+   "cells": [
+    {
+     "file": "room/play_m_bateria.png",
+     "cell": 1,
+     "crop": [
+      61,
+      56,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_bateria.png",
+     "cell": 2,
+     "crop": [
+      73,
+      73,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_bateria.png",
+     "cell": 3,
+     "crop": [
+      77,
+      71,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_bateria.png",
+     "cell": 4,
+     "crop": [
+      75,
+      55,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_teclado.png",
+     "cell": 0,
+     "crop": [
+      38,
+      77,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_teclado.png",
+     "cell": 1,
+     "crop": [
+      38,
+      87,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "m_bald9",
+   "cells": [
+    {
+     "file": "room/play_m_teclado.png",
+     "cell": 2,
+     "crop": [
+      82,
+      78,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_teclado.png",
+     "cell": 3,
+     "crop": [
+      49,
+      90,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_teclado.png",
+     "cell": 4,
+     "crop": [
+      101,
+      83,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_vocal.png",
+     "cell": 0,
+     "crop": [
+      22,
+      98,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_vocal.png",
+     "cell": 1,
+     "crop": [
+      23,
+      104,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_vocal.png",
+     "cell": 2,
+     "crop": [
+      22,
+      97,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "m_bald10",
+   "cells": [
+    {
+     "file": "room/play_m_vocal.png",
+     "cell": 3,
+     "crop": [
+      14,
+      105,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_m_vocal.png",
+     "cell": 4,
+     "crop": [
+      3,
+      104,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  }
+ ],
+ "f": [
+  {
+   "name": "f_bald1",
+   "cells": [
+    {
+     "file": "character/f/idle_0.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/idle_1.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/idle_2.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/idle_3.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/walk_0.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/walk_1.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    }
+   ]
+  },
+  {
+   "name": "f_bald2",
+   "cells": [
+    {
+     "file": "character/f/walk_2.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/walk_3.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/walk_4.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "character/f/walk_5.png",
+     "cell": 0,
+     "crop": [
+      0,
+      0,
+      512
+     ],
+     "zoom": 1
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 0,
+     "crop": [
+      46,
+      95,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 1,
+     "crop": [
+      31,
+      102,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "f_bald3",
+   "cells": [
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 2,
+     "crop": [
+      48,
+      94,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 3,
+     "crop": [
+      63,
+      81,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 4,
+     "crop": [
+      14,
+      85,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 5,
+     "crop": [
+      13,
+      81,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 6,
+     "crop": [
+      0,
+      91,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 7,
+     "crop": [
+      0,
+      94,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "f_bald4",
+   "cells": [
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 8,
+     "crop": [
+      0,
+      96,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 9,
+     "crop": [
+      0,
+      95,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/bed_sleep_f.png",
+     "cell": 10,
+     "crop": [
+      0,
+      95,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/lamp_switch_f.png",
+     "cell": 0,
+     "crop": [
+      174,
+      109,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/lamp_switch_f.png",
+     "cell": 1,
+     "crop": [
+      174,
+      111,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/lamp_switch_f.png",
+     "cell": 2,
+     "crop": [
+      170,
+      110,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "f_bald5",
+   "cells": [
+    {
+     "file": "room/lamp_switch_f.png",
+     "cell": 3,
+     "crop": [
+      171,
+      111,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/lamp_switch_f.png",
+     "cell": 4,
+     "crop": [
+      174,
+      110,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 0,
+     "crop": [
+      32,
+      112,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 1,
+     "crop": [
+      37,
+      115,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 2,
+     "crop": [
+      31,
+      116,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 3,
+     "crop": [
+      29,
+      108,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "f_bald6",
+   "cells": [
+    {
+     "file": "room/play_f_guitarra.png",
+     "cell": 4,
+     "crop": [
+      17,
+      113,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 0,
+     "crop": [
+      34,
+      107,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 1,
+     "crop": [
+      34,
+      111,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 2,
+     "crop": [
+      37,
+      115,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 3,
+     "crop": [
+      32,
+      107,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_violao.png",
+     "cell": 4,
+     "crop": [
+      31,
+      106,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "f_bald7",
+   "cells": [
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 0,
+     "crop": [
+      32,
+      110,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 1,
+     "crop": [
+      36,
+      115,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 2,
+     "crop": [
+      31,
+      115,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 3,
+     "crop": [
+      32,
+      112,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_baixo.png",
+     "cell": 4,
+     "crop": [
+      36,
+      115,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 0,
+     "crop": [
+      62,
+      64,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "f_bald8",
+   "cells": [
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 1,
+     "crop": [
+      66,
+      65,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 2,
+     "crop": [
+      67,
+      79,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 3,
+     "crop": [
+      69,
+      74,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_bateria.png",
+     "cell": 4,
+     "crop": [
+      63,
+      62,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_teclado.png",
+     "cell": 0,
+     "crop": [
+      30,
+      80,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_teclado.png",
+     "cell": 1,
+     "crop": [
+      37,
+      87,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "f_bald9",
+   "cells": [
+    {
+     "file": "room/play_f_teclado.png",
+     "cell": 2,
+     "crop": [
+      74,
+      85,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_teclado.png",
+     "cell": 3,
+     "crop": [
+      44,
+      86,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_teclado.png",
+     "cell": 4,
+     "crop": [
+      106,
+      83,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_vocal.png",
+     "cell": 0,
+     "crop": [
+      12,
+      105,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_vocal.png",
+     "cell": 1,
+     "crop": [
+      14,
+      108,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_vocal.png",
+     "cell": 2,
+     "crop": [
+      15,
+      102,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  },
+  {
+   "name": "f_bald10",
+   "cells": [
+    {
+     "file": "room/play_f_vocal.png",
+     "cell": 3,
+     "crop": [
+      6,
+      111,
+      256
+     ],
+     "zoom": 2
+    },
+    {
+     "file": "room/play_f_vocal.png",
+     "cell": 4,
+     "crop": [
+      0,
+      108,
+      256
+     ],
+     "zoom": 2
+    }
+   ]
+  }
+ ]
+}

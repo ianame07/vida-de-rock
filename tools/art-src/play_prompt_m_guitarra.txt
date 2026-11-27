@@ -1,0 +1,11 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as play_m_guitarra.png. Do not modify any other file. Composite your drawing over the original template so that everything you do not need to change (wall, baseboard, floor, amplifier) stays pixel-identical in every cell.
+
+Attached images:
+1. play_tpl_m_guitarra.png — 1536x1024 sprite-sheet template: a 3x2 grid of six 512x512 cells showing the same pixel-art bedroom view with the red electric guitar and a guitar amplifier. Cell 1 (top-left) also contains the character standing; it is there as the exact reference for his size, proportions and palette.
+2. m_sheet.png — reference of the same character (messy dark brown hair, dark hooded jacket open over a white t-shirt, blue jeans, white sneakers).
+
+Task: turn the template into a frame-by-frame animation sheet of this character PRACTICING the red electric guitar in his bedroom. Keep cell 1 unchanged. Cells 2 to 6 (reading order left to right, top row then bottom row) are five frames of a looping playing animation; the character stays at the same spot and at the same scale as in cell 1 in all five frames, only his arms, hands, head and body sway change between frames so that the loop reads as continuous playing.
+
+He has taken the red electric guitar off its stand (the black floor stand stays in place, now EMPTY) and is standing right next to the amplifier, body facing the viewer in 3/4 view, guitar hanging on a strap across his torso, left hand on the neck, right hand strumming. Loop: cell 2 strumming hand up above the strings; cell 3 hand mid-strum on the strings, head nodding down a little; cell 4 hand down below the strings, one knee slightly bent; cell 5 hand coming back up, fretting hand moved to another position on the neck, head up; cell 6 strong strum with a small lean back, mouth slightly open enjoying it.
+
+Always draw complete arms, hands and fingers. Same instrument design, colors and size as in the template. Style identical to the source: chunky retro pixel art, flat colors with 2-3 shades, thick dark outlines, no gradients, no blur, no text, no labels, no motion lines, no music notes, no borders or gaps between cells. Output size 1536x1024.

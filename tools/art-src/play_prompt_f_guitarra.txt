@@ -1,0 +1,10 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as play_f_guitarra.png. Do not modify any other file. Composite your drawing over the original template so that everything you do not need to change (wall, baseboard, floor, amplifier) stays pixel-identical in every cell.
+
+Attached images:
+1. play_tpl_f_guitarra.png — 1536x1024 sprite-sheet template: a 3x2 grid of six 512x512 cells showing the same pixel-art bedroom view with an instrument and a guitar amplifier. Cell 1 (top-left) also contains the FEMALE character standing; it is the exact reference for her size, proportions and palette.
+2. play_m_guitarra.png — an already approved animation sheet with the same layout, drawn with a MALE character practicing the instrument. It defines, cell by cell, the pose, the position, how the instrument is held or played and where the instrument and its stand are.
+3. f_sheet.png — the FEMALE character design (shoulder-length wavy dark brown hair, beige/tan jacket with rolled sleeves over a white t-shirt, blue jeans, white sneakers).
+
+Task: redraw the approved sheet with the FEMALE character instead of the male one. Keep cell 1 of the template unchanged. For cells 2 to 6, copy the pose, position, scale and the instrument (same design, colors, size and placement) from the same cell of play_m_guitarra.png, but draw the female character from f_sheet.png (her hair, face, jacket, proportions and palette). Keep her design consistent across all cells. Always draw complete arms, hands and fingers.
+
+Style identical to the sources: chunky retro pixel art, flat colors with 2-3 shades, thick dark outlines, no gradients, no blur, no text, no labels, no motion lines, no music notes, no borders or gaps between cells. Output size 1536x1024.
