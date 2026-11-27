@@ -803,3 +803,89 @@ hook: PostToolUse
 hook: PostToolUse Completed
 hook: PostToolUse
 hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'magick /tmp/roomhair-composite.png -crop 1536x208+0+109 /tmp/roomhair-upper.png && magick /tmp/roomhair-composite.png -crop 1536x255+0+630 /tmp/roomhair-lower.png' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 283ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const fs=require('fs'), path='/tmp/roomhair-composite.cjs';let s=fs.readFileSync(path,'utf8');
+for(const [a,b] of [
+['wall:[92,367]','wall:[10,473]'],
+['wall:[634,940]','wall:[535,575]'],
+['floor:269','floor:285'],
+['floor:264','floor:282'],
+['floor:258','floor:285'],
+['[697,264],[859,263],[873,285],[870,287],[858,286],[848,280],[758,296],[745,304],[733,303],[725,293],[717,283],[702,278]', '[648,267],[859,263],[873,285],[874,288],[860,288],[848,293],[758,307],[741,310],[723,301],[713,291],[690,278],[650,282]'],
+['[1219,258],[1299,254],[1301,273],[1310,294],[1294,307],[1282,290],[1253,278],[1234,281],[1220,278]', '[1219,258],[1299,254],[1301,273],[1318,294],[1310,312],[1298,311],[1282,299],[1253,285],[1234,283],[1220,278]'],
+['[1277,805],[1304,805],[1311,833],[1302,857],[1287,854],[1274,852],[1255,848],[1236,843],[1228,834],[1215,829],[1228,820],[1256,828],[1270,829]', '[1277,805],[1304,805],[1311,833],[1302,857],[1287,855],[1274,852],[1255,848],[1236,843],[1228,840],[1200,830],[1173,817],[1175,803],[1204,811],[1235,813],[1256,821],[1270,829]'],
+['[234,268],[239,253],[239,227]','[226,272],[229,262],[230,249],[231,227]'],
+]){if("'!s.includes(a))throw a;s=s.replace(a,b)}fs.writeFileSync(path,s);
+EOF
+node /tmp/roomhair-composite.cjs
+magick /tmp/roomhair-composite.png -crop 1536x208+0+109 /tmp/roomhair-upper.png && magick /tmp/roomhair-composite.png -crop 1536x255+0+630 /tmp/roomhair-lower.png' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 787ms:
+Pose 1 21404 changed pixels
+Pose 2 23398 changed pixels
+Pose 3 20617 changed pixels
+Pose 4 29075 changed pixels
+Pose 5 29980 changed pixels
+Pose 6 27440 changed pixels
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const fs=require('fs'), path='/tmp/roomhair-composite.cjs';let s=fs.readFileSync(path,'utf8');
+s=s.replace('[1140,109,1363,312]','[1138,109,1363,312]').replace('[1156,210],[1145,207]','[1156,210],[1138,208],[1138,174]');
+s=s.replace('const i=offset(x,y);\\n      const t=', 'if (poseIndex===0 && x>=320 && y>=309) continue;\\n      const i=offset(x,y);\\n      const t=');
+fs.writeFileSync(path,s);
+EOF
+node /tmp/roomhair-composite.cjs f_bald9.png
+sips -g pixelWidth -g pixelHeight f_bald9.png
+node - <<'EOF'
+const {execFileSync:run}=require('child_process');
+const read=path=>run('magick',[path,'-depth','8','rgb:-'],{maxBuffer:6000000});
+const original=read('f_bald9_tpl.png'), result=read('f_bald9.png');
+const regions=[[115,120,342,321],[650,129,893,315],[1138,109,1363,312],[156,624,403,882],[666,625,915,882],[1175,631,1426,857]];
+const changes=Array(6).fill(0);
+for(let n=0;n<1536*1024;n++){
+ const i=n*3;
+ if(original[i]===result[i]&&original[i+1]===result[i+1]&&original[i+2]===result[i+2]) continue;
+ const x=n%1536,y=Math.floor(n/1536);
+ const region=regions.findIndex(([l,t,r,b])=>x>=l&&x<r&&y>=t&&y<b);
+ if(region<0) throw new Error('Unexpected pixel change at '+x+','+y);
+ changes[region]++;
+}
+console.log('Verified pixel identity outside the six local edit regions. Changes per frame:',changes.join(', '));
+EOF" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 842ms:
+Pose 1 21294 changed pixels
+Pose 2 23398 changed pixels
+Pose 3 20636 changed pixels
+Pose 4 29075 changed pixels
+Pose 5 29980 changed pixels
+Pose 6 27440 changed pixels
+/Volumes/mac2/www/vida de rock/tools/room-hair/src/f_bald9.png
+  pixelWidth: 1536
+  pixelHeight: 1024
+Verified pixel identity outside the six local edit regions. Changes per frame: 21294, 23398, 20636, 29075, 29980, 27440
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [f_bald9.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/f_bald9.png>) as a 1536 × 1024 PNG with all six poses bald. I verified that pixels outside the six local edit regions match the template exactly. Pixels exposed by the removed hair were reconstructed. No other workspace files were modified.
+hook: Stop
+hook: Stop Completed
+tokens used
+41,630
+Saved [f_bald9.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/f_bald9.png>) as a 1536 × 1024 PNG with all six poses bald. I verified that pixels outside the six local edit regions match the template exactly. Pixels exposed by the removed hair were reconstructed. No other workspace files were modified.

@@ -55,10 +55,13 @@ class Matcher:
     def __init__(self, ref_rgb, ref_mask, frame_rgb):
         self.ref, self.rm, self.frame = ref_rgb, ref_mask, frame_rgb
         self.c0 = centroid(ref_mask)
-        self.area = ref_mask.sum()
 
-    def score(self, s, t, c1):
-        ys, xs = np.where(self.rm)
+        ys, xs = np.where(ref_mask)
+        self.full = (ys, xs)
+        self.sparse = (ys[::7], xs[::7])
+
+    def score(self, s, t, c1, coarse=False):
+        ys, xs = self.sparse if coarse else self.full
         cos, sin = math.cos(t), math.sin(t)
         dx, dy = xs - self.c0[0], ys - self.c0[1]
         px = np.rint(s * (cos * dx - sin * dy) + c1[0]).astype(int)
@@ -70,30 +73,32 @@ class Matcher:
         return float(diff.mean())
 
 
-def fit(ref_rgb, ref_mask, frame_rgb, hf, scene, lying):
+def fit(ref_rgb, ref_mask, frame_rgb, hf, scales, angles_deg):
     m = Matcher(ref_rgb, ref_mask, frame_rgb)
     # Ponto de partida: o centro da cabeça fica um pouco abaixo do centro do cabelo.
-    h0c = centroid(ref_mask)
     cf = centroid(hf)
-    scales = np.arange(SCENE_SCALE - 0.08, SCENE_SCALE + 0.09, 0.02) if scene else np.array([0.97, 1.0, 1.03])
-    angles = np.radians(np.arange(-110, 31, 4) if lying else np.arange(-15, 16, 3))
+    angles = np.radians(angles_deg)
     best = (1e9, None)
-    span = 24 if scene else 40
+    span = 24 if scales[0] < 0.9 else 40
+    coarse = []
     for s in scales:
         for t in angles:
-            for dx in range(-span, span + 1, 4):
-                for dy in range(-span, span + 1, 4):
+            for dx in range(-span, span + 1, 6):
+                for dy in range(-span, span + 1, 6):
                     c1 = cf + [dx, dy]
-                    sc = m.score(s, t, c1)
-                    if sc < best[0]:
-                        best = (sc, (s, t, c1))
-    for step_t, step_s, step_xy in ((2, 0.01, 2), (1, 0.005, 1)):
+                    coarse.append((m.score(s, t, c1, coarse=True), (s, t, c1)))
+    coarse.sort(key=lambda x: x[0])
+    for _, cand in coarse[:8]:
+        sc = m.score(*cand)
+        if sc < best[0]:
+            best = (sc, cand)
+    for step_t, step_s, step_xy in ((3, 0.02, 3), (2, 0.01, 2), (1, 0.005, 1), (1, 0.005, 1)):
         s, t, c1 = best[1]
         for ds in (-step_s, 0, step_s):
             for dt in np.radians([-step_t, 0, step_t]):
                 for dx in (-step_xy, 0, step_xy):
                     for dy in (-step_xy, 0, step_xy):
-                        cand = (s + ds, t + dt, c1 + [dx, dy])
+                        cand = (float(np.clip(s + ds, scales.min(), scales.max())), t + dt, c1 + [dx, dy])
                         sc = m.score(*cand)
                         if sc < best[0]:
                             best = (sc, cand)
@@ -110,6 +115,13 @@ def matrix(s, t, c0, c1):
     return [round(v, 4) for v in (a, b, c, d, e, f)]
 
 
+def angle_range(path, cell):
+    """Inclinação plausível da cabeça: deitado na cama gira bastante; no resto, pouco."""
+    if 'bed_sleep' in path:
+        return np.arange(-20, 21, 4) if cell < 5 else np.arange(-60, 11, 4)
+    return np.arange(-15, 16, 3)
+
+
 def main():
     meta = json.loads((SRC / 'frames.json').read_text())
     poses = {}
@@ -117,21 +129,30 @@ def main():
     for s, sex in (('m', 'masculina'), ('f', 'feminina')):
         ref_rgb, ref_mask = head_reference(s)
         poses[sex] = {}
-        for sheet in meta[s]:
-            for cell in sheet['cells']:
-                path, c = cell['file'], cell['cell']
-                hf = load_mask(path, c) == HAIR
-                scene = cell['zoom'] == 2
-                lying = 'bed_sleep' in path
-                score, sc, t, c0, c1 = fit(ref_rgb, ref_mask, load_rgb(path, c), hf, scene, lying)
-                key = path.replace('.png', '')
-                poses[sex].setdefault(key, [])
-                while len(poses[sex][key]) <= c:
-                    poses[sex][key].append(None)
-                # Rosto: só nos quadros em pé com expressão de idle_0 (não deitado/dormindo).
-                face = not lying or c < 5
-                poses[sex][key][c] = {'m': matrix(sc, t, c0, c1), 'face': face}
-                report.append(f'{sex} {key}#{c} dif={score:.0f} s={sc:.2f} rot={math.degrees(t):.0f}')
+        cells = [cell for sheet in meta[s] for cell in sheet['cells']]
+        # 1ª passada: escala livre. Cada folha foi desenhada numa escala só: fica a mediana.
+        first = {}
+        for cell in cells:
+            path, c = cell['file'], cell['cell']
+            if cell['zoom'] != 2:
+                continue
+            hf = load_mask(path, c) == HAIR
+            r = fit(ref_rgb, ref_mask, load_rgb(path, c), hf, np.arange(0.42, 0.70, 0.03), angle_range(path, c))
+            first.setdefault(path, []).append(r[1])
+        for cell in cells:
+            path, c = cell['file'], cell['cell']
+            hf = load_mask(path, c) == HAIR
+            med = float(np.median(first[path])) if path in first else 1.0
+            score, sc, t, c0, c1 = fit(ref_rgb, ref_mask, load_rgb(path, c), hf,
+                                       np.array([med - 0.02, med, med + 0.02]), angle_range(path, c))
+            lying = 'bed_sleep' in path
+            key = path.replace('.png', '')
+            poses[sex].setdefault(key, [])
+            while len(poses[sex][key]) <= c:
+                poses[sex][key].append(None)
+            # Rosto escolhido só com o boneco acordado (não deitado na cama).
+            poses[sex][key][c] = {'m': matrix(sc, t, c0, c1), 'face': not lying or c < 5}
+            report.append(f'{sex} {key}#{c} dif={score:.0f} s={sc:.2f} rot={math.degrees(t):.0f}')
     print('\n'.join(report))
     ts = ('// Gerado por tools/room-hair/fit-head-poses.py — não editar à mão.\n'
           '// Onde fica a cabeça do boneco em cada quadro do quarto, em relação ao boneco 512 do criador:\n'

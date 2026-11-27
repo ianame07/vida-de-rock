@@ -11,6 +11,7 @@ import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
 import { loadPlayer, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
+import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { createPractice, type Practice } from './practice';
 import {
   BED_DURATION, BED_ENTRY_X, LAMP_DURATION, LAMP_ENTRY_X,
@@ -124,6 +125,8 @@ export const roomScene: Scene = (root, game) => {
   let practiceTick = 0;
   let practiceSaved = 0;
   let playSheet: CanvasImageSource | null = null;
+  let ampLed: AmpLed | null = null;
+  let practiceStart = 0;
   let lightOn = true;
   let interactionAnimation: RoomActionAnimation | undefined;
   const keys = new Set<string>();
@@ -294,6 +297,7 @@ export const roomScene: Scene = (root, game) => {
       if (message) hint.textContent = message;
     });
     practiceTick = 0;
+    practiceStart = performance.now();
     hint.textContent = 'Clique nas orbes para coletar · F para parar';
     stopButton.hidden = false;
   }
@@ -499,6 +503,7 @@ export const roomScene: Scene = (root, game) => {
       }
     }
     drawRoomLighting(ctx, lampTime === undefined ? Number(lightOn) : lampBrightness(lampTime, lightOn));
+    if (practice && playSheet && ampLed) drawAmpEffect(ctx, ampLed, Math.max(0, (t - practiceStart) / 1000));
     practice?.draw(ctx, t / 1000);
 
     updateObjectControls(nearest());
@@ -569,7 +574,7 @@ export const roomScene: Scene = (root, game) => {
     })
     .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); });
   loadRecolored(practiceSheet(set, instrument), look.sex, palette)
-    .then((sheet) => { if (!signal.aborted) playSheet = sheet; })
+    .then((sheet) => { if (!signal.aborted) { playSheet = sheet; ampLed = findAmpLed(sheet); } })
     .catch(() => undefined); // Sem a arte de tocar, o botão Praticar não aparece.
   raf = requestAnimationFrame(loop);
 

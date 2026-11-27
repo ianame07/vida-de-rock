@@ -60,6 +60,20 @@ export async function loadEquippedAvatar(look: CharacterLook): Promise<void> {
   await loadClassicSprite(look.sex);
 }
 
+/** Cabelo e rosto escolhidos, para desenhar por cima dos quadros carecas do quarto. */
+export async function loadHeadLayers(look: CharacterLook): Promise<void> {
+  const keys = [`hair/${look.hair}`];
+  if (hasLayer('face', look.face)) keys.push(`face/${look.face}`);
+  await loadLayers(look.sex, keys);
+}
+
+export function headLayers(look: CharacterLook): { hair: CanvasImageSource | null; face: CanvasImageSource | null } {
+  return {
+    hair: layerImage(look, `hair/${look.hair}`, 'hair'),
+    face: hasLayer('face', look.face) ? layerImage(look, `face/${look.face}`, 'skin') : null,
+  };
+}
+
 async function loadLayers(sex: Sex, keys: readonly string[]): Promise<void> {
   await Promise.all(keys.map(async (key) => {
     const id = `${sex}/${key}`;

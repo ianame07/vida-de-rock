@@ -441,3 +441,804 @@ m_bald2_tpl.png
 
 hook: PostToolUse
 hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "command -v magick; command -v node; ls -l '/Users/rafaelduarteamaral/.codex/generated_images/01a21eba-2395-7770-a0c2-9385a6789164/exec-0dd77b19-f4e7-4075-86d7-7baac2cf547c.png'; file m_bald1_tpl.png m_bald_ref.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+/opt/homebrew/bin/magick
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+-rw-r--r--@ 1 rafaelduarteamaral  staff  1342904 Nov 27 17:38 /Users/rafaelduarteamaral/.codex/generated_images/01a21eba-2395-7770-a0c2-9385a6789164/exec-0dd77b19-f4e7-4075-86d7-7baac2cf547c.png
+m_bald1_tpl.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+m_bald_ref.png:  PNG image data, 512 x 512, 8-bit/color RGBA, non-interlaced
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/room-hair-m-bald1.cjs <<'JS'
+const cp = require('node:child_process');
+const src = 'm_bald1_tpl.png';
+const edited = '/Users/rafaelduarteamaral/.codex/generated_images/01a21eba-2395-7770-a0c2-9385a6789164/exec-0dd77b19-f4e7-4075-86d7-7baac2cf547c.png';
+const width = 1536;
+const height = 1024;
+const read = (name) => cp.execFileSync('magick',[name,'-depth','8','RGB:-'], {maxBuffer: 8000000});
+const original = read(src);
+const generated = read(edited);
+const get = (image, x, y, stride = width) => [...image.subarray((y*stride+x)*3,(y*stride+x)*3+3)];
+const classify = ([r,g,b]) => g>r*1.22+16 && g>b*1.22+16 ? ' ' : r>115 && r>g*1.13 && r>b*1.3 ? 'S' : r+g+b<110 ? '#' : 'h';
+function view() {
+for (const i of [0,1,2,3,4,5]) {
+ const ox=i%3*512, oy=Math.floor(i/3)*512;
+ const grid = (im,y) => Array.from({length:40},(_,j)=>classify(get(im,ox+168+j*4,oy+y))).join('');
+ console.log(i, 'x=168 step 4');
+ for(let y=32;y<200;y+=4) console.log(y.toString().padStart(3),grid(original,y),'|',grid(generated,y));
+}
+}
+if(require.main===module) view();
+module.exports = {read,get,original,generated,classify,width,height};
+JS
+node /tmp/room-hair-m-bald1.cjs" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 62ms:
+0 x=168 step 4
+ 32                                          |                                         
+ 36                                          |                                         
+ 40                             ####         |                                         
+ 44                            #####         |                                         
+ 48                            ##hhh         |                                         
+ 52               ###############hhh##       |                                         
+ 56               ##hhhhhhhhhhhhhhhh##       |                 ############            
+ 60          #######hhhhhhhhhhhhhhhh######   |                 ############            
+ 64          #######hhhhhhhhhhhhhhhh######   |              ###SSSSSSSSSSSS###         
+ 68         ##hhhhhhhhhhhhhhhhhhhhhhhhhh##   |              ###SSSSSSSSSSSSh##         
+ 72        ###hhhhhhhhhhhhhhhhhhhhh#hhhh##   |            ##SSSSSSSSSSSSSSSSSS##       
+ 76        #hhhhhhhhhhhhhhhhhhhhhhhhhhhh##   |          ##SSSSSSSSSSSSSSSSSSSSSS##     
+ 80       ##hhhhhhhhhhhhhhhhhhhhhhhhhhhh#### |          ##SSSSSSSSSSSSSSSSSSSSSS##     
+ 84    ####hhhhhhhhhhhhhhhhhhhhhhhhhhhh#hhhh |         #SSSSSSSSSSSSSSSSSSSSSSSSSS#    
+ 88    ####hhhhhhhhhhhhhhhhhhhhhh#hhhhh#hhhh |         #SSSSSSSSSSSSSSSSSSSSSSSSSS#    
+ 92    ####hhhhhhhhhhhhhhhhhhhh###hhhhh#hh## |         #SSSSSSSSSSSSSSSSSSSSSSSSSS#    
+ 96     ###hhhhhhhhhhhhhhhhhhhh#SS##h###hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSS##  
+100      ##hhhhhhhhhhhhhhhhhhh##SS##h###hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSS##  
+104      ##hhhhhhhhhhhhhhhhhhh##SS###SS#hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSS##  
+108    ##hhhhhhhhhhhhhhhhhhh##SSSS#hSSS##### |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSS##  
+112    ##hhhhhhh#############SSSSSSSSSSS#### |       ##SSSSSSSSSSSSSSS####hSSSSS#####  
+116    ##hhhhhhhhhhhh###SSSSSSSSSSSSSSSS#### |       ##SSSSSSSSSSSSSS#####hSSSSS#####  
+120    ####hhhhhhhhhh###SSSShhhhSSSSShhh#### |       ##SSSSSSSSSSSSS##SSSSSSSSSSSSS##  
+124      ##hhhhhhhhh###SSS######SSSSS######  |       ##SSSSSSSSSSSSS#SSSSSSSSSSSSSS##  
+128      ##hhhhhhhhh###SSS#SSSSSSSSSSSSS###  |         #######SSSSSSSSS##SSSSSSS##S##  
+132      ##hhhhh#######SSSSSSSSSSSSSSSSS###  |         #########SSSSSSS##SSSSSSS##S##  
+136      ##hhhhh#######SSSSSS##SSSSSS##S##   |         ##SSSS####SSSSSS##SSSSSSS##S##  
+140      ##hhh##SSSS###SSSSSS##SSSSSS##S##   |         #hSSSSSS##SSSSSS##SSSSSSS##S##  
+144      ####h##SSSS###SSSSSS##SSSSSS##S##   |         #hSSSSSS##SSSSSS##SSSSSSS##S##  
+148      ####hh#SSSSS##SSSSSS##SSSSSS##S##   |         #hSSSSSS##SSSSSSSSSSSSSSSSSS##  
+152        ##hh#SSSSS##SSSSSSSSSSSSSSSSS##   |         #hSSSSSS##SSSSSSSSSSSSSSSSSS##  
+156        ##h##SSSSS##SSSSSSSSSSSSSSSSS##   |          ##SSSSSSSSSSSSSSSSSSSSSSSSS##  
+160        ######hSSSSSSSSSSSSSSSSSSSSSS##   |           #SSSSSSSSSSSSSSSSSSSSSSSSS##  
+164          ########SSSSSSSSSShSSSSSSSS##   |            #####SSSSSSSSSSShhhhhSSSS##  
+168          ########SSSSSSSSSSSShSSSSSS##   |               ###hSSSSSSSSSShhhhSSS##   
+172              #####SSSSSSSSSSSSSSSSS##    |               ####SSSSSSSSSSSSSSSSS#    
+176              #######SSSSSSSSSSSSSS###    |                 ####SSSSSSSSSSSSSS      
+180                 ####SSSSSSSSSSSSSS#      |                 ####SS############      
+184                 ####SS############       |                 ####SS############      
+188            ########SSSSSSS####           |           #########SSSSSSS####          
+192          ##hhhhh###SSSSSSS#####          |          ##hhhhh###SSSSSSS#####         
+196         ###hhhhh###hSSSSSS###hh#         |          #hhhhhhhh###SSSSSS##hh#        
+1 x=168 step 4
+ 32                                #         |                                         
+ 36                            #####         |                                         
+ 40                            #####         |                                         
+ 44               ###############hhh         |                                         
+ 48               ###############hhh###      |                                         
+ 52          #######hhhhhhhhhhhhhhh####      |                                         
+ 56          #######hhhhhhhhhhhhhhh#######   |                 ############            
+ 60         ##hhhhhhhhhhhhhhhhhhhhhhhhhh##   |              ## SSSSSSSSSSSSh #         
+ 64        ###hhhhhhhhhhhhhhhhhhhhhhhhhh##   |              ###SSSSSSSSSSSSh##         
+ 68        #hhhhhhhhhhhhhhhhhhhhhhhhhhhh##   |            ##SSSSSSSSSSSSSSSSSS##       
+ 72       ##hhhhhhhhhhhhhhhhhhhhhhhhhhhh#### |            ##SSSSSSSSSSSSSSSSSS##       
+ 76       #hhhhhhhhhhhhhhhhhhhhhhhhhhhh#h### |           #SSSSSSSSSSSSSSSSSSSSSS##     
+ 80    ####hhhhhhhhhhhhhhhhhhhhhh##hhhh#hhhh |           #SSSSSSSSSSSSSSSSSSSSSS##     
+ 84    ####hhhhhhhhhhhhhhhhhhhhh###hhh##hhhh |         #hSSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 88    ####hhhhhhhhhhhhhhhhhhhh####hhh##hh## |         #hSSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 92      ##hhhhhhhhhhhhhhhhhhh##SS#hh###hh## |         SSSSSSSSSSSSSSSSSSSSSSSSSSSh#   
+ 96      ##hhhhhhhhhhhhhhhhhhh##SS###SS#hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSh#  
+100    ####hhhhhhhhhhhhhhhhh##SSSS#hSSS##### |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSh#  
+104    ##hhhhhhh#############SSSSSSSSSSS#### |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSh#  
+108    ##hhhhhh##############SSSSSSSSSSS#### |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSh#  
+112    #####hhhhhhhhh###SSSSSSSSSSSSSSSS#### |       ##SSSSSSSSSSSSSSS#####SSSSS#####  
+116      ##hhhhhhhhh###SSS#####hSSSSh######  |       ##SSSSSSSSSSSSS#######SSSSS#####  
+120      ##hhhhhhhhh###SSS#hSSSSSSSSSSSS###  |       ##SSSSSSSSSSSSS##SSSSSSSSSSSSS##  
+124      ##hhhhh#######SSSSSSSSSSSSSSSSS###  |         #hSSSSSSSSSSSSSSSSSSSSSSSSSS##  
+128      ##hhhhh#######SSSSSh##SSSSSS##S##   |         #######SSSSSSSSS###SSSSSS##S##  
+132      ##hhh##SSSS###SSSSSh##SSSSSS##S##   |         ##SSSSS##SSSSSSS###SSSSSS##S##  
+136      ##h#h##SSSS###SSSSSh##SSSSSS##S##   |         ##SSSSS###SSSSSS###SSSSSS##S##  
+140      ####h##SSSSS##SSSSSh##SSSSSS##S##   |         ##SSSSSS##SSSSSS###SSSSSS##S##  
+144        ##hh#SSSSS##SSSSSSSSSSSSSSSSS##   |         ##SSSSSS##SSSSSShhhSSSSSShhS##  
+148        ##h##SSSSS##SSSSSSSSSSSSSSSSS##   |         ##SSSSSS##SSSSSSSSSSSSSSSSSS##  
+152        ######SSSSSSSSSSSSSSSSSSSSSSS##   |          #hSSSSSSSSSSSSSSSSSSSSSSSSS##  
+156          ####SSSSSSSSSSSSSSSSSSSSSSS##   |           #SSSSSSSSSSSSSSSSSSSSSSSSS##  
+160          ########SSSSSSSSSSShhSSSSSS##   |           ######SSSSSSSSSSShhhhhSSSS##  
+164             ######SSSSSSSSSSSSSSSSS##    |              #####SSSSSSSSSSSSSSSSS##   
+168              #######SSSSSSSSSSSSSh##     |              #######SSSSSSSSSSSSSS##    
+172                 ####SSSSSSSSSSSSSh#      |                 ####SSSSSSSSSSSSSS#     
+176                 ####SSh###########       |                #####SS############      
+180            ########SSSSSSS#####          |            ########SSSSSSS####          
+184          ##hhhhhh##SSSSSSS#####          |           #hhhhh###SSSSSSS#####         
+188         ###hhhhhh####SSSSSh##hh##        |         ##hhhhhhhh###SSSSSS##hh#        
+192        ###hhhhhhhh###SSSSSSh#hh##        |        ###hhhhhhhh###SSSSSS##hh##       
+196        ##hhhhhhhhhhhh##SSSSS#hhhh#       |        #hhhhhhhhhhhh##hSSSSS#hhhh#      
+2 x=168 step 4
+ 32                                          |                                         
+ 36                                          |                                         
+ 40                            #####         |                                         
+ 44                            #hh##         |                                         
+ 48               ##############hhh#         |                                         
+ 52               ##hhhhhhhhhhhhhhh###       |                                         
+ 56          #######hhhhhhhhhhhhhhh#######   |                 ############            
+ 60          #######hhhhhhhhhhhhhhh#######   |                 ############            
+ 64         ##hhhhhhhhhhhhhhhhhhhhhhhhhh##   |              ###SSSSSSSSSSSSS##         
+ 68        ###hhhhhhhhhhhhhhhhhhhhhhhhhh##   |              hhhSSSSSSSSSSSSShhh        
+ 72        #hhhhhhhhhhhhhhhhhhhhhhhhhhhh##   |            ##SSSSSSSSSSSSSSSSSSS#       
+ 76       ##hhhhhhhhhhhhhhhhhhhhhhhhhhhh#### |          ##SSSSSSSSSSSSSSSSSSSSSS##     
+ 80     ##hhhhhhhhhhhhhhhhhhhhhhhhhhhhh#hhhh |          ##SSSSSSSSSSSSSSSSSSSSSS##     
+ 84    ###hhhhhhhhhhhhhhhhhhhhhhh##hhhh#hhhh |         #SSSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 88    ###hhhhhhhhhhhhhhhhhhhhh####hhhh#hhhh |         #SSSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 92    ###hhhhhhhhhhhhhhhhhhhhh####hhhh#hh## |         #SSSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 96      #hhhhhhhhhhhhhhhhhhh###SS#hh###hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+100      #hhhhhhhhhhhhhhhhhhh###SS######hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+104    ###hhhhhhhhhhhhhhhhhh##SSSS#hSSS##h## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+108    ##hhhhhhh#############SSSSSSSSSSS#### |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+112    ##hhhhhhh#############SSSSSSSSSSS#### |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+116    ####hhhhhhhhhh###SSSSSSSSSSSSSSSS#### |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+120      ##hhhhhhhhhh##hSSSShSSSSSSSSSSS###  |       ##SSSSSSSSSSSSSS#####SSSSS######  
+124      #hhhhhhhhhh###SSS#####SSSSS#######  |       ##SSSSSSSSSSSSS######SSSSS######  
+128      #hhhhhh#######SSShSSSSSSSSSSSSS###  |         #######SSSSSShSSSSSSSSSSSSSS##  
+132      #hhhhhh#######SSSSSSSSSSSSSSSSS##   |         #########SSSSSSSSSSSSSSSSSSS##  
+136      #hhhh##SSSS###SSSSSSSSSSSSSSSSS##   |         ##SSSSS###SSSSSSSSSSSSSSSSSS##  
+140      ####h##SSSS###SSSSSSSSSSSSSSSSS##   |         ##SSSSSS##SSSSSSSSSSSSSSSSSS##  
+144      ####h##SSSSS##SSS#####SSSSS######   |         ##SSSSSS##SSSS#####SSSSS######  
+148        ##h##SSSSS##SSSSSSSSSSSSSSSSS##   |         ##SSSSSS##SSSSSSSSSSSSSSSSSS##  
+152        ##h##SSSSS##SSSSSSSSSSSSSSSSS##   |         ##SSSSSS##SSSSSSSSSSSSSSSSSS##  
+156        ######SSSSSSSSSSSSSSSSSSSSSSS##   |          ##SSSSSSSSSSSSSSSSSSSSSSSSS##  
+160          ####SSSSSSSSSSSSSSSSSSSSSSS##   |           ####SSSSSSSSSSSSSSSSSSSSSS##  
+164          ########SSSSSSSSSShhhShSSSS##   |            #####SSSSSSSSSSShhhhhSSSS##  
+168             #####hSSSSSSSSSSSSSSSSS##    |              ####SSSSSSSSSSShhhhSSS#    
+172             ######hhSSSSSSSSSSSSShh#     |              # ##SSSSSSSSSSSSSSSSSS#    
+176                 ####SSSSSSSSSSSSS##      |                 ####SSSSSSSSSSSSSh#     
+180                 ####SS############       |                 ####SS############      
+184                #####SS############       |                 ####SS###########       
+188           #########SSSSSSS####           |           #########SSSSSSS####          
+192          ##hhhhh###SSSSSSS#####          |          ##hhhhh###SSSSSSS####          
+196         ##hhhhhhhh##SSSSSSS##hh#         |         ###hhhhhhh##SSSSSSS##hh#        
+3 x=168 step 4
+ 32                                          |                                         
+ 36                                          |                                         
+ 40                                          |                                         
+ 44                            #####         |                                         
+ 48                            #hhh#         |                                         
+ 52               ##############hhh##        |                                         
+ 56               ##hhhhhhhhhhhhhhh###       |                 ############            
+ 60          #######hhhhhhhhhhhhhhh#######   |                 ##########h#            
+ 64          #######hhhhhhhhhhhhhhh#######   |              ###SSSSSSSSSSSSh##         
+ 68         ##hhhhhhhhhhhhhhhhhhhhhhhhhh##   |            ##SSSSSSSSSSSSSSSSSS#        
+ 72        ##hhhhhhhhhhhhhhhhhhhhh#hhhhh##   |            ##SSSSSSSSSSSSSSSSSS##       
+ 76       ##hhhhhhhhhhhhhhhhhhhhhhhhhhhh##   |          ##SSSSSSSSSSSSSSSSSSSSSS##     
+ 80       ##hhhhhhhhhhhhhhhhhhhhhhhhhhhh#### |          ##SSSSSSSSSSSSSSSSSSSSSS##     
+ 84    ###hhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhh |         #SSSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 88    ###hhhhhhhhhhhhhhhhhhhhhh###hhh##hhhh |         #SSSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 92    ####hhhhhhhhhhhhhhhhhhhh###hhhh##hh## |         #SSSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 96      ##hhhhhhhhhhhhhhhhhhhh#SS#hh###hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+100      ##hhhhhhhhhhhhhhhhhhh##SS#hh###hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+104      #hhhhhhhhhhhhhhhhhhh###SS###SS##h## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+108    ##hhhhhhhhhhhhh#hhhhh##SSSS#SSSS##### |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+112    ##hhhhhhh#############SSSSSSSSSSS#### |       ##SSSSSSSSSSSSSSShhhhSSSSSShhhh#  
+116    ##hhhhhhhhhhhh###SSSSSSSSSSSSSSSS#### |       ##SSSSSSSSSSSSSS######SSSSS#####  
+120    ####hhhhhhhhhh###SSSShhhhSSSShhhh###  |       ##SSSSSSSSSSSSS##SSSSSSSSSSSSS##  
+124      ##hhhhhhhhh###SSS#####hSSSS#######  |         hSSSSSSSSSSSS#SSSSSSSSSSSSSS##  
+128      ##hhhhhhhhh###SSS#SSSSSSSSSSSSS###  |         #######SSSSSSSSS##SSSSSSS##S##  
+132      #hhhhhh#######SSSSShh#SSSSSSh#S###  |         #########SSSSSSS##SSSSSSS##S##  
+136      ##hhhhh#######SSSSSh##SSSSSS##S##   |         #hSSSSh###SSSSSS##SSSSSSS##S##  
+140      #hhhh##SSSS###SSSSSh##SSSSSS##S##   |         #hSSSSSS##SSSSSS##SSSSSSS##S##  
+144      ####h##SSSS###SSSSSh##SSSSSS##S##   |         #hSSSSSS##SSSSSS##SSSSSSS##S##  
+148      ####h##SSSSS##SSSSSh##SSSSSS##S##   |         #hSSSSSS##SSSSSSSSSSSSSSSSSS##  
+152        ##h##SSSSS##SSSSSSSSSSSSSSSSS##   |         ##SSSSSS##SSSSSSSSSSSSSSSSSS##  
+156        ##h##SSSSShhSSSSSSSSSSSSSSSSS##   |          ##SSSSSSSSSSSSSSSSSSSSSSSSS##  
+160        ######SSSSSSSSSSSSSSSSSSSSSSS##   |           ####SSSSSSSSSSSShSSSSSSSSS##  
+164          ########SSSSSSSSSShSSSSSSSS##   |             ####SSSSSSSSSShhhhhhSSSS##  
+168          ########SSSSSSSSSSShhSSSSSS##   |               ####SSSSSSSSSSSSShSSS#    
+172              #####SSSSSSSSSSSSSSSSh#     |                 ###hSSSSSSSSSSSSSS#     
+176              #######SSSSSSSSSSSSS##      |                 ####SSSSSSSSSSSSSS#     
+180                 ####SShhhhhhhhhhh#       |                 ####SS############      
+184                 ####SS############       |                 ####SS###h####          
+188            ########SSSSSSS####           |           #########SSSSSSS####          
+192          ##hhhhh###SSSSSSS#####          |          ##hhhhh###SSSSSSS#####         
+196         ###hhhhh###SSSSSSS######         |         ##hhhhhhhh###SSSSSS##hh#        
+4 x=168 step 4
+ 32                                          |                                         
+ 36                                          |                                         
+ 40                                          |                                         
+ 44                            ####          |                                         
+ 48                            ####          |                                         
+ 52                ##############h##         |                                         
+ 56                ##############hh#         |                 #############           
+ 60               ###hhhhhhhhhhhhhh#         |                 #############           
+ 64           ######hhhhhhhhhhhhhhh###  #    |              ###hSSSSSSSSSSSS###        
+ 68           ##hhhhhhhhhhhhhhhhhh########   |            ##SSSSSSSSSSSSSSSSSSS#       
+ 72           #hhhhhhhhhhhhhhhhhhh##hhhh##   |            ##SSSSSSSSSSSSSSSSSSS#       
+ 76       ####hhhhhhhhhhhhhhhhhhhhhhhhhh##   |           #SSSSSSSSSSSSSSSSSSSSSSS#     
+ 80       #hhhhhhhhhhhhhhhhhhhhhhhhhhhhh###  |           #SSSSSSSSSSSSSSSSSSSSSSS#     
+ 84       ###hhhhhhhhhhhhhhhhhhhhhhhhhhh#### |         ##SSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 88       ##hhhhhhhhhhhhhhhhhhhhhhhhhhh#hhh# |         ##SSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 92    ###hhhhhhhhhhhhhhhhhhhhhhhhhhhhh#hhh# |         ##SSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 96    ##hhhhhhhhhhhhhhhhhhhhhhh###hhhh#hhh# |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+100    ##hhhhhhhhhhhhhhhhhhhhhhh####hh##hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS## 
+104      #hhhhhhhhhhhhhhhhhhhh##hS##h####h## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS## 
+108      #hhhhhhhhhhhhhhhhhhh###SS####SS#h## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS#  
+112     ##hhhhhhhhhhhhhhhhhh###SSS##SSSS#### |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS## 
+116   ###hhhhhhhh#####h######SSSSSSSSSSS#### |       ##SSSSSSSSSSSSSSSh####SSSSS###### 
+120   ##hhhhhhhhh#######hSSSSSSSSSSSSSSS#### |       ##SSSSSSSSSSSSSh######SSSSS###### 
+124   ####hhhhhhhhhhhh#hSSSS####SSSSS####### |       ##SSSSSSSSSSSSS##SSSSSSSSSSSSS##  
+128     ##hhhhhhhhhhhh#hSSh#####SSSSS#####   |         #######SSSSSSSSSSSSSSSSSSSSS##  
+132     ##hhhhhhhhhhhh#hSSSSSSSSSSSSSSSS##   |         #########SSSSSSSS##SSSSSSS#S##  
+136     ##hhhhhhh###hh#hSSSSS##SSSSSSS#S##   |         ##SSSSS###hSSSSSS##SSSSSSS#S##  
+140     ##hhhhhh#######hSSSSS##SSSSSSS#S##   |         ##SSSSSS###SSSSSS##SSSSSSS#h##  
+144     ##hhhhh##SSS###hSSSSS##SSSSSSS#S##   |         ##SSSSSS###SSSSSS##SSSSSSS#S##  
+148     #####hh##SSS###hSSSSS##SSSSSSS#S##   |         ##SSSSSS##hSSSSSS##SSSSSSS#S##  
+152        ##hh##SSSSS#hSSSSShhSSSSSSShS##   |         ##SSSSSS##hSSSSSSSSSSSSSSSSS##  
+156        ##hh##SSSSS#hSSSSSSSSSSSSSSSS##   |          ##hSSSSSSSSSSSSSSSSSSSSSSSS##  
+160        ######hSSSSSSSSSSSSSSSSSSSSSS##   |           #hSSSSSSSSSSSSSSSSSSSSSSSS##  
+164          #####SSSSSSSSSSSSSSSSSSSSSS##   |             #####SSSSSSSSSShSSSSSSSS##  
+168          ##hh####hSSSSSSSSSSSSSSSSSS##   |              #####SSSSSSSSSSSSSSSSSS##  
+172             ######SSSSSSSSSSSSSSSSS###   |               ####SSSSSSSSSSSSSSSSS##   
+176              ########SSSSSSSSSSSSS##     |                 ####SSSSSSSSSSSSSS##    
+180              ########SSSSSSSSSSSSS##     |            #########SSSSSSSSSSSSS##     
+184            ##########SS############      |           ##########SSS###########      
+188          ###hhhhh###SSSS##########       |          ###hhhhh###SSSS##########      
+192         ###hhhhhhh##hSSSSS##             |         ##hhhhhhhhh##SSSSS##            
+196        ###hhhhhhhhhh##SSSS###            |        ##hhhhhhhhhhh##SSSS###           
+5 x=168 step 4
+ 32                                          |                                         
+ 36                                          |                                         
+ 40                                          |                                         
+ 44                            ####          |                                         
+ 48                            #####         |                                         
+ 52                ##############hh##        |                                         
+ 56                ##############hh##        |                 #############           
+ 60           #######hhhhhhhhhhhhhh##        |                 ###h#########           
+ 64           ######hhhhhhhhhhhhhhh#######   |               ###SSSSSSSSSSSS###        
+ 68           ##hhhhhhhhhhhhhhhhhh########   |             #SSSSSSSSSSSSSSSSSSS##      
+ 72          ##hhhhhhhhhhhhhhhhhhh##hhhh##   |            ##SSSSSSSSSSSSSSSSSSS##      
+ 76       ####hhhhhhhhhhhhhhhhhhhhhhhhhhh#   |           #SSSSSSSSSSSSSSSSSSSSSSS#     
+ 80       ##hhhhhhhhhhhhhhhhhhhhhhhhhhhh###  |           #SSSSSSSSSSSSSSSSSSSSSSS#     
+ 84        ##hhhhhhhhhhhhhhhhhhhhhhhhhhh#### |         ##SSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 88       ##hhhhhhhhhhhhhhhhhhhhhhhhhhh#hhh# |         ##SSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 92    ###hhhhhhhhhhhhhhhhhhhhhhhhhhhhh#hhh# |         ##SSSSSSSSSSSSSSSSSSSSSSSSS##   
+ 96    ##hhhhhhhhhhhhhhhhhhhhhhh###hhhh#hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS## 
+100      ##hhhhhhhhhhhhhhhhhhhh##Sh#h###hh## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS## 
+104      #hhhhhhhhhhhhhhhhhhhh###SS######h## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS## 
+108      ##hhhhhhhhhhhhhhhhhh##hSSh##SSS#h## |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS## 
+112    ###hhhhhhhhhhhh#h#hh###hSSSh#SSSS#### |       ##SSSSSSSSSSSSSSSSSSSSSSSSSSSSS## 
+116    ##hhhhhh#h############SSSSSSSSSSS#### |       ##SSSSSSSSSSSSSSSS####SSSSS###### 
+120    #hhhhhhhhh#######hSSSSSSSSSSSSSSS#### |       ##SSSSSSSSSSSSSS######SSSSS###### 
+124    ####hhhhhhhhhhh##SSS#####SSSSS######  |       ##SSSSSSSSSSSSSS#SSSSSSSSSSSSSh#  
+128      ##hhhhhhhhhhh##SSS#SSSSSSSSSSSS##   |         #######hSSSSSSSSSSSSSSSSSSSSh#  
+132      ##hhhhhhhhhh###SSSSSSSSSSSSSSSS##   |         #########SSSSSSSS##SSSSSSS##h#  
+136      ##hhhhh########SSSSS###SSSSSS#h##   |         ##SSSSS####SSSSSS##SSSSSSS##S#  
+140      ##hhhh####hh###SSSSS###SSSSSS#h##   |         ##SSSSSS###SSSSSS##SSSSSSS##S#  
+144      ##h#hh##SSSS###SSSSS###SSSSSS#h##   |         ##SSSSSS###SSSSSS##SSSSSSS##S#  
+148      ####hh##SSSS###SSSSS###SSSSSS#h##   |         ##SSSSSS###SSSSSS##SSSSSSS##S#  
+152        ##hh##SSSSS##SSSSSSSSSSSSSSSS##   |         ##SSSSSS###SSSSSSSSSSSSSSSSSh#  
+156        ##hh##SSSSSSSSSSSSSSSSSSSSSSS##   |           ##SSSSSSSSSSSSSSSSSSSSSSSSh#  
+160        #######SSSSSSSSSSSSSSSSSSSSSS##   |           ##hhSSSSSSSSSSSSSSSSSSSSSSh#  
+164          ###h#####SSSSSSSSSSSSSSSSSS##   |             #####SSSSSSSSSShhhhhhSSSh#  
+168            #######SSSSSSSSSSSSSSSSSS##   |               ####SSSSSSSSSSShSSSSSS##  
+172             #######SSSSSSSSSSSSSSSS##    |                ###hSSSSSSSSSSSSSSSS##   
+176              ########SSSSSSSSSSSSS##     |                 #####SSSSSSSSSSSSS##    
+180              ########SSSSSSSSSSSSh#      |            ##########SShhhhhShhhhh#     
+184            #########SSS###########h      |           ##hhh####hSSS###########      
+188          ###hhhhhh##SSSS##########       |          ##hhhhhhh##SSSSSS##            
+192         ###hhhhhhhh##SSSSS##             |         ##hhhhhhhhhh##SSSS###           
+196        ###hhhhhhhhhh##SSSS###            |        ##hhhhhhhhhhhh#hSSS####          
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+As seis células do arquivo original têm fundo verde. A imagem gerada trouxe o formato da cabeça careca, e estou limitando a composição à área do cabelo para preservar as expressões e os demais pixels.
+exec
+/bin/zsh -lc "node <<'JS'
+const {get,original,generated,classify}=require('/tmp/room-hair-m-bald1.cjs');
+for(let i=0;i<6;i++){
+ const ox=i%3*512,oy=(i>=3)*512;
+ console.log('FRAME ',i);
+ for(let y=104;y<=184;y+=3){
+   const runs = (im) => {
+    const segments = []; let prev;
+    for(let x=170;x<=338;++x){
+      const next=classify(get(im,ox+x,oy+y)).replace('h','#');
+      if(next"'!==prev){segments.push(next+x);prev=next;}
+    }
+    return segments.slice(1).join('"' ');
+   };
+   console.log(y,runs(original),'|',runs(generated));
+ }
+}
+JS" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 505ms:
+FRAME  0
+104 #187 S278 #286 S300 #308  328 | #191 S197 #312  319
+107 #180 S271 #286 S300 #308  328 | #191 S197 #312  319
+110 #180 S271 #286 S293 #308  327 | #191 S197 #312  319
+113 #180 S267 #311  327 | #191 S197 #258 S277 #297  319
+116 #180 S248 #311  327 | #191 S197 #253 S277 #297  319
+119 #180 S248 #310  327 | #191 S197 #250 S277 #297  319
+122 #180 S248 #259 S277 #297  322 | #191 S197 #250 S256 #310  319
+125 #187 S242 #255 S277 #297  322 | #192  195 #196 S197 #250 S253 #310  318
+128 #187 S242 #255 S260 #310  322 | #197 S226 #263 S272 #299 S307 #310  317
+131 #187 S242 #311  322 | #198 S232 #263 S272 #299 S307 #310  317
+134 #187 S242 #265 S274 #299 S307 #311  322 | #198 S206 #224 S238 #263 S272 #299 S307 #310  317
+137 #187 S242 #265 S274 #299 S307 #311  317 | #199 S205 #224 S239 #263 S272 #299 S307 #310  317
+140 #187 S216 #230 S242 #265 S274 #299 S307 #311  317 | #199 S205 #229 S238 #263 S272 #299 S307 #310  317
+143 #187 S216 #230 S242 #265 S274 #299 S307 #311  317 | #199 S205 #229 S238 #263 S272 #299 S307 #310  317
+146 #187 S216 #229 S242 #265 S274 #299 S307 #311  317 | #199 S205 #229 S238 #263 S272 #299 S307 #310  317
+149 #187 S216 #235 S242 #265 S274 #299 S307 #311  318 | #199 S205 #229 S238 #310  317
+152 #195 S216 #235 S242 #311  318 | #199 S205 #229 S238 #310  317
+155 #196 S216 #235 S242 #311  318 | #203 S211 #310  317
+158 #196 S216 #311  318 | #204 S211 #310  317
+161 #196 S221 #311  318 | #207 S224 #225 S231 #273 S275 #310  317
+164 #204 S235 #274 S278 #311  318 | #212 S231 #273 S295 #310  317
+167 #204 S235 #274 S279 #281 S286 #311  318 | #220 S236 #276 S294 #310  317
+170 #204 S237 #305  317 | #221 S237 #306  312
+173 #218 S238 #305  313 | #229 S245 #301  308
+176 #218 S248 #301  311 #312  313 | #230 S245 #301  304 #306  307
+179 #230 S248 #301  308 | #230 S245 #256  302
+182 #230 S248 #256  302 | #230 S245 #255  301
+FRAME  1
+104 #180 S266 #310  327 | #192 S198 #312  319
+107 #179 S266 #310  328 | #192 S198 #312  319
+110 #179 S247 #310  328 | #192 S198 #312  319
+113 #180 S247 #262 S277 #296  327 | #192 S198 #256 S277 #297  319
+116 #186 S242 #255 S277 #296  322 | #192 S198 #251 S277 #297  319
+119 #186 S242 #255 S262 #309  322 | #192 S198 #251 S259 #310  319
+122 #186 S242 #255 S258 #310  321 | #192 S198 #251 S254 #310  319
+125 #186 S242 #265 S270 #272 S273 #299 S301 #310  321 | #198 S205 #212 S223 #264 S273 #299 S307 #311  317
+128 #186 S242 #264 S274 #299 S306 #310  318 | #199 S227 #264 S273 #299 S307 #311  317
+131 #186 S216 #229 S242 #264 S274 #299 S306 #310  317 | #199 S234 #264 S273 #299 S307 #311  317
+134 #186 S216 #229 S242 #264 S274 #299 S306 #310  317 | #200 S207 #225 S239 #264 S273 #299 S307 #310  317
+137 #186 S216 #229 S242 #264 S274 #299 S306 #310  317 | #199 S206 #225 S239 #264 S273 #299 S307 #311  317
+140 #186 S216 #235 S242 #264 S274 #299 S306 #310  317 | #199 S206 #230 S239 #264 S273 #299 S307 #311  317
+143 #195 S216 #235 S242 #265 S273 #299 S300 #304 S305 #310  318 | #199 S206 #230 S239 #264 S273 #299 S307 #311  318
+146 #195 S216 #235 S242 #310  318 | #199 S206 #230 S239 #311  318
+149 #195 S216 #235 S242 #310  318 | #199 S206 #230 S239 #310  318
+152 #195 S220 #310  318 | #203 S211 #310  318
+155 #204 S220 #310  318 | #204 S212 #310  318
+158 #204 S235 #278 S293 #310  318 | #207 S232 #273 S278 #310  318
+161 #205 S235 #278 S287 #310  317 | #207 S232 #275 S294 #310  317
+164 #216 S237 #305  313 | #219 S237 #306  313
+167 #217 S248 #301  309 | #220 S237 #306  310
+170 #224 S248 #300  309 | #228 S246 #301  309
+173 #229 S248 #256  302 | #230 S246 #256 S276 #283  302
+176 #229 S248 #256  302 | #228 S246 #256  301
+179 #210 S247 #256  290 | #210 S243 #256  289
+182 #209 S243 #270  289 | #206 S242 #270  288
+FRAME  2
+104 #179 S271 #285 S293 #307  327 | #192 S197 #313  320
+107 #179 S267 #308  327 | #191 S197 #313  320
+110 #179 S266 #310  327 | #191 S197 #313  320
+113 #179 S266 #310  327 | #192 S197 #313  320
+116 #179 S247 #310  327 | #192 S197 #313  320
+119 #180 S247 #310  322 | #192 S197 #255 S275 #296  320
+122 #186 S241 #257 S275 #295  322 | #191 S197 #250 S276 #296  320
+125 #186 S241 #254 S275 #295  322 | #196 S198 #250 S257 #310  320
+128 #186 S241 #254 S257 #310  321 | #198 S226 #250 S253 #311  317
+131 #186 S241 #310  317 | #198 S232 #311  317
+134 #186 S215 #228 S241 #310  317 | #199 S207 #224 S234 #235 S238 #311  317
+137 #186 S215 #229 S241 #310  317 | #199 S205 #225 S239 #310  317
+140 #186 S215 #229 S241 #310  317 | #199 S205 #229 S239 #310  317
+143 #186 S215 #229 S241 #255 S275 #295  317 | #199 S205 #229 S239 #254 S276 #295  317
+146 #195 S215 #235 S241 #256 S275 #295  317 | #199 S205 #229 S239 #254 S276 #295  317
+149 #195 S215 #235 S241 #310  317 | #199 S205 #229 S239 #311  317
+152 #195 S215 #235 S241 #310  317 | #199 S205 #229 S239 #311  317
+155 #195 S218 #310  317 | #204 S211 #311  317
+158 #195 S220 #310  317 | #204 S211 #311  317
+161 #203 S234 #274 S277 #310  317 | #207 S231 #273 S275 #311  317
+164 #204 S234 #274 S275 #276 S286 #290 S293 #310  317 | #212 S231 #273 S295 #311  317
+167 #215 S236 #305  316 | #220 S236 #278 S294 #306  315
+170 #216 S237 #305  312 | #220 S236 #306  312
+173 #216 S247 #300  309 | #229 S245 #301  308
+176 #229 S247 #300  308 | #230 S245 #300  307
+179 #229 S247 #256  302 | #230 S245 #255  301
+182 #229 S247 #256  302 | #230 S245 #255  301
+FRAME  3
+104 #187 S277 #285 S299 #307  327 | #191 S197 #313  319
+107 #180 S270 #285 S299 #307  327 | #191 S197 #313  320
+110 #179 S270 #285 S292 #307  327 | #191 S197 #313  320
+113 #179 S266 #310  327 | #191 S197 #258 S277 #297  320
+116 #179 S247 #309  327 | #191 S197 #253 S277 #297  319
+119 #179 S247 #309  327 | #191 S197 #250 S277 #297  319
+122 #179 S247 #258 S277 #296  322 | #191 S197 #250 S256 #310  319
+125 #187 S242 #254 S277 #296  322 | #197 S204 #250 S253 #310  317
+128 #187 S242 #254 S259 #310  322 | #198 S226 #264 S272 #299 S307 #310  317
+131 #187 S242 #310  321 | #198 S233 #264 S272 #299 S307 #310  317
+134 #187 S242 #264 S273 #298 S306 #310  321 | #199 S206 #224 S239 #264 S272 #299 S307 #310  317
+137 #187 S216 #228 S242 #264 S273 #299 S306 #310  317 | #199 S205 #224 S239 #264 S272 #299 S307 #310  317
+140 #187 S216 #229 S242 #264 S273 #298 S306 #310  317 | #199 S205 #229 S239 #264 S272 #299 S307 #310  317
+143 #187 S216 #229 S242 #264 S273 #298 S306 #310  317 | #199 S205 #229 S239 #264 S272 #299 S307 #310  317
+146 #187 S216 #229 S242 #264 S273 #298 S306 #310  317 | #199 S205 #229 S239 #264 S272 #299 S307 #310  317
+149 #192 S216 #235 S242 #264 S273 #299 S306 #310  317 | #199 S205 #229 S239 #310  317
+152 #195 S216 #235 S242 #310  317 | #199 S206 #229 S238 #310  317
+155 #195 S216 #235 S242 #310  317 | #204 S212 #310  317
+158 #195 S220 #310  317 | #204 S212 #310  317
+161 #195 S220 #310  317 | #207 S231 #272 S275 #310  317
+164 #204 S235 #274 S277 #310  317 | #213 S231 #272 S295 #310  317
+167 #204 S235 #274 S277 #280 S286 #310  317 | #221 S237 #277 S293 #306  317
+170 #207  210 #214 S237 #304  312 | #221 S237 #306  312
+173 #217 S237 #304  312 | #230 S245 #301  308
+176 #217 S247 #300  308 | #230 S245 #301  307
+179 #229 S247 #300  308 | #230 S245 #255  301
+182 #229 S247 #256  302 | #229 S245 #256  301
+FRAME  4
+104 #185 S281 #288  325 | #192 S198 #314  321
+107 #185 S280 #288 S302 #309  325 | #192 S198 #314  320
+110 #184 S276 #288 S297 #309  325 | #192 S198 #314  321
+113 #181 S273 #288 S295 #309  325 | #192 S198 #314  321
+116 #176 S268 #311  326 | #192 S198 #258 S279 #299  321
+119 #176 S249 #311  326 | #192 S198 #255 S279 #299  321
+122 #176 S249 #262 S279 #299  325 | #192 S198 #252 S279 #299  320
+125 #177 S245 #259 S279 #299  326 | #198 S205 #252 S257 #312  319
+128 #184 S245 #256 S279 #299  319 | #199 S228 #253 S254 #312  319
+131 #184 S245 #256 S259 #311  319 | #199 S235 #265 S275 #301 S309 #312  319
+134 #184 S245 #311  319 | #199 S208 #226 S241 #265 S274 #301 S308 #312  319
+137 #184 S245 #267 S276 #301 S308 #311  319 | #199 S206 #226 S241 #265 S275 #301 S309 #312  319
+140 #184 S245 #267 S276 #301 S308 #311  319 | #200 S206 #231 S241 #265 S275 #301 S309 #312  319
+143 #184 S218 #232 S245 #267 S276 #301 S308 #311  319 | #199 S206 #231 S241 #265 S275 #301 S308 #312  319
+146 #184 S218 #232 S245 #267 S276 #301 S308 #311  319 | #199 S206 #231 S241 #265 S275 #301 S308 #312  319
+149 #184 S218 #232 S245 #267 S276 #301 S308 #311  319 | #199 S206 #231 S241 #266 S274 #301 S308 #312  319
+152 #195 S218 #237 S245 #267 S276 #301 S308 #311  319 | #200 S206 #231 S241 #312  319
+155 #195 S218 #237 S245 #311  319 | #203 S212 #312  319
+158 #196 S218 #311  319 | #204 S212 #312  319
+161 #196 S222 #311  319 | #208 S224 #312  319
+164 #202 S222 #311  319 | #213 S233 #274 S280 #312  319
+167 #203 S237 #311  319 | #219 S237 #277 S279 #294 S297 #312  319
+170 #211 S237 #308  319 | #220 S238 #280 S281 #307  316
+173 #213 S240 #306  315 | #225 S240 #306  314
+176 #217 S249 #303  311 | #230 S248 #301  311
+179 #218 S250 #301  310 | #213  228 #229 S248 #300  309
+182 #212 S250 #299  307 | #209 S248 #257  305
+FRAME  5
+104 #185 S281 #289  326 | #192 S199 #314  321
+107 #186 S278 #288 S301 #309  326 | #192 S199 #315  321
+110 #185 S276 #288 S295 #309  326 | #192 S199 #315  321
+113 #180 S269 #311  326 | #192 S199 #314  321
+116 #177 S268 #312  326 | #192 S199 #261 S279 #300  321
+119 #177 S250 #312  326 | #192 S199 #256 S279 #300  321
+122 #177 S247 #263 S280 #300  326 | #192 S199 #254 S279 #300  321
+125 #184 S245 #257 S280 #300  320 | #199 S205 #254 S258 #312  320
+128 #185 S245 #257 S264 #312  320 | #199 S229 #254 S255 #312  320
+131 #185 S245 #312  320 | #199 S235 #266 S276 #302 S309 #312  320
+134 #185 S245 #267 S277 #301 S309 #312  320 | #200 S208 #227 S241 #266 S276 #302 S309 #313  320
+137 #185 S245 #267 S277 #301 S309 #312  320 | #200 S206 #227 S241 #266 S276 #302 S309 #313  320
+140 #185 S245 #267 S277 #301 S309 #312  320 | #200 S206 #231 S241 #266 S276 #301 S309 #313  320
+143 #185 S219 #233 S245 #267 S277 #301 S309 #312  320 | #200 S206 #231 S241 #266 S276 #301 S309 #313  319
+146 #185 S219 #233 S245 #267 S277 #301 S309 #312  320 | #200 S206 #231 S241 #266 S276 #301 S309 #313  319
+149 #185 S219 #237 S245 #267 S277 #301 S309 #312  320 | #200 S206 #231 S241 #313  319
+152 #195 S219 #238 S245 #312  320 | #200 S207 #231 S241 #312  320
+155 #195 S219 #238 S245 #312  320 | #204 S213 #312  320
+158 #196 S219 #312  320 | #205 S213 #312  320
+161 #200 S223 #312  320 | #208 S224 #275 S278 #312  320
+164 #203 S237 #312  320 | #214 S234 #276 S297 #312  320
+167 #207 S237 #312  320 | #221 S239 #278 S287 #294 S297 #309  319
+170 #213 S239 #308  320 | #221 S239 #307  317
+173 #216 S242 #306  315 | #227 S249 #305  314
+176 #218  219 #220 S251 #303  311 | #231 S249 #301  312
+179 #220 S251 #300  308 | #213 S249 #301  308
+182 #212 S250 #258  307 | #208 S245 #258  304
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node <<'JS'
+const {get,original,generated,classify,read}=require('/tmp/room-hair-m-bald1.cjs');
+const ref=read('m_bald_ref.png');
+for(let y=66;y<=135;y+=3){
+ let seg = [];let prev;
+ for(let x=184;x<325;x++){const c=classify(get(ref,x,y,512)).replace('h','#');if(c"'!==prev){seg.push(c+x);prev=c}}
+ console.log(y,seg.join('"' '))
+}
+for(let i=0;i<6;i++){
+const ox=i%3*512,oy=(i>=3)*512;
+for (const [a,b] of [[248,280],[295,311]]) {
+ let vals = [];
+ for(let y=109;y<=127;y++){
+ let n=0;for(let x=a;x<b;x++){let [r,g,b]=get(original,ox+x,oy+y);if(r+g+b<150)n++}
+ vals.push(y+'='+n)
+ }
+ console.log(i,a,vals.join(' '))
+}
+}
+JS" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 172ms:
+66  184
+69  184 #232  281
+72  184 #232  281
+75  184 #222 S236 #281  289
+78  184 #222 S235 #281  289
+81  184 #215 S222 #289  296
+84  184 #215 S222 #289  296
+87  184 #210 S216 #296  302
+90  184 #210 S216 #296  302
+93  184 #204 S210 #303  308
+96  184 #204 S210 #303  308
+99  184 #203 S210 #303  308
+102  184 #198 S204 #303  308
+105  184 #198 S204 #303  309
+108  184 #198 S204 #308  314
+111  184 #198 S204 #308  314
+114  184 #198 S204 #308  314
+117  184 #198 S204 #308  314
+120  184 #198 S204 #263 S277 #297  314
+123  184 #198 S204 #255 S256 #257 S277 #297  314
+126  184 #198 S204 #255 S277 #297  314
+129  184 #198 S204 #255 S258 #309  314
+132  184 #200  201 #203 S210 #265 S267 #309  314
+135  184 #204 S229 #265 S274 #299 S307 #309  314
+0 248 109=8 110=10 111=19 112=19 113=19 114=19 115=19 116=0 117=0 118=0 119=0 120=2 121=15 122=18 123=19 124=22 125=22 126=22 127=6
+0 295 109=3 110=3 111=0 112=0 113=0 114=0 115=0 116=0 117=0 118=0 119=0 120=0 121=14 122=14 123=14 124=14 125=14 126=14 127=2
+1 248 109=0 110=0 111=0 112=0 113=14 114=16 115=19 116=21 117=21 118=21 119=7 120=5 121=3 122=1 123=0 124=0 125=0 126=9 127=9
+1 295 109=1 110=1 111=1 112=1 113=14 114=14 115=14 116=14 117=14 118=14 119=2 120=1 121=1 122=1 123=1 124=1 125=1 126=8 127=7
+2 248 109=18 110=18 111=18 112=18 113=18 114=0 115=0 116=0 117=0 118=0 119=0 120=0 121=16 122=17 123=21 124=21 125=21 126=21 127=4
+2 295 109=1 110=1 111=1 112=1 113=1 114=1 115=1 116=1 117=1 118=1 119=1 120=1 121=16 122=16 123=16 124=16 125=16 126=15 127=1
+3 248 109=6 110=7 111=18 112=18 113=18 114=18 115=18 116=0 117=0 118=0 119=0 120=0 121=16 122=19 123=20 124=22 125=22 126=21 127=5
+3 295 109=4 110=4 111=1 112=1 113=1 114=1 115=1 116=1 117=1 118=1 119=1 120=2 121=15 122=15 123=15 124=15 125=15 126=15 127=3
+4 248 109=14 110=16 111=16 112=12 113=13 114=21 115=19 116=19 117=19 118=19 119=1 120=0 121=0 122=16 123=17 124=17 125=20 126=22 127=23
+4 295 109=8 110=3 111=3 112=2 113=0 114=0 115=0 116=0 117=0 118=0 119=0 120=0 121=0 122=12 123=12 124=12 125=12 126=12 127=12
+5 248 109=12 110=15 111=12 112=23 113=21 114=20 115=20 116=20 117=20 118=2 119=2 120=1 121=16 122=17 123=18 124=20 125=22 126=22 127=23
+5 295 109=4 110=2 111=2 112=0 113=0 114=0 115=0 116=0 117=0 118=0 119=0 120=0 121=11 122=11 123=11 124=11 125=11 126=11 127=11
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/room-hair-m-bald1-compose.cjs <<'JS'
+const cp = require('node:child_process');
+const {get, original, generated, classify, width, height} = require('/tmp/room-hair-m-bald1.cjs');
+
+const green = [0,255,0];
+const composite = Buffer.from(original);
+const frames = [
+  {brow:119, ear:138, bridge:157, neck:183, right:318, genTop:54, genBrow:111},
+  {brow:111, ear:130, bridge:149, neck:175, right:318, genTop:53, genBrow:110},
+  {brow:119, ear:132, bridge:155, neck:181, right:317, genTop:54, genBrow:117},
+  {brow:119, ear:137, bridge:157, neck:183, right:317, genTop:54, genBrow:112},
+  {brow:121, ear:142, bridge:158, neck:180, right:319, genTop:54, genBrow:115},
+  {brow:120, ear:142, bridge:158, neck:180, right:320, genTop:54, genBrow:115},
+];
+const isGreen = ([r,g,b]) => g > r+28 && g > b+28;
+const median = values => values.sort((a,b) => a-b)[Math.floor(values.length/2)];
+const colorMedian = colors => [0,1,2].map(channel => median(colors.map(color => color[channel])));
+const isSkin = rgb => classify(rgb) === 'S';
+const affected = new Uint8Array(width*height);
+
+for (const [i, frame] of frames.entries()) {
+  const ox = (i%3)*512, oy = Math.floor(i/3)*512;
+  const {brow,ear,bridge,neck,right,genTop,genBrow} = frame;
+  const top = brow-51;
+  const pixel = (im,x,y) => get(im,ox+x,oy+y);
+  const collect = (im,x,y,w,h) => Array.from({length:w*h},(_,j) => pixel(im,x+j%w,y+Math.floor(j/w)));
+  const skin = colorMedian(collect(original,278,brow+9,18,9).filter(isSkin));
+  const edge = colorMedian(collect(original,right-6,brow+22,4,16));
+  const set = (x,y,rgb) => {
+    const n = (oy+y)*width+ox+x;
+    for(let c=0;c<3;c++) composite[n*3+c]=rgb[c];
+    affected[n]=1;
+  };
+
+  for(let y=24;y<neck;y++){
+    const modelY = Math.round(y < brow ? genTop + (y-top)*(genBrow-genTop)/(brow-top) : genBrow+(y-brow));
+    const row = modelY < genTop ? [] : Array.from({length:151},(_,j)=>j+180).filter(x=>"'!isGreen(pixel(generated,x,modelY)));
+    const first = row[0] ?? 330, last = row.at(-1) ?? 180;
+    const earSkinX = i<4 ? (i===2 ? 215 : 216) : (i===4 ? 218 : 219);
+    const earShift = Math.round((earSkinX-205)*Math.max(0,Math.min(1,(y-(ear-31))/26)));
+    const rightShift = Math.min(1,Math.max(0,(y-(brow-20))/18));
+    const modelRight = [318,318,319,319,320,320][i];
+    const shiftAt = x => Math.round(earShift*Math.max(0,Math.min(1,(250-x)/50))+(right-1-modelRight)*rightShift*Math.max(0,Math.min(1,(x-267)/49)));
+
+    let skinStart = 250;
+    if(y>=brow){
+      skinStart = Array.from({length:12},(_,j)=>239+j).find(x=>isSkin(pixel(original,x,y))) ?? 250;
+    }
+    if (y>=ear-6) {
+      const cut = y<ear ? earSkinX-6 : y<bridge ? earSkinX-6 :
+        Math.max(earSkinX-4, (Array.from({length:43},(_,j)=>earSkinX+j).find(x=>isSkin(pixel(original,x,y))) ?? 248)-7);
+      for(let x=172;x<cut;x++){
+        if(!isGreen(pixel(original,x,y))) set(x,y,green);
+      }
+      if(y<bridge){
+        for(let x=cut;x<earSkinX;x++){
+          if(isGreen(pixel(original,x,y))) set(x,y,edge);
+        }
+      }
+      for(let x=right;x<=341;x++){
+        if(y<brow+24 && !isGreen(pixel(original,x,y))) set(x,y,green);
+      }
+      continue;
+    }
+
+    for(let x=172;x<=341;x++){
+      const originalColor=pixel(original,x,y);
+      const mx=x-shiftAt(x);
+      const inside=mx>=first && mx<=last;
+      if(y>=brow && x>=skinStart && x<right){
+        continue;
+      }
+      if(y>=brow && x>=right){
+        if(!isGreen(originalColor)) set(x,y,green);
+        continue;
+      }
+      if(!inside){
+        if(!isGreen(originalColor)) set(x,y,green);
+        continue;
+      }
+      const modelColor = pixel(generated,mx,modelY);
+      const outlineZone = y < top+11 || mx-first<8 || last-mx<8;
+      const contour = outlineZone && !isSkin(modelColor);
+      if (contour) set(x,y,edge);
+      else if (!isSkin(originalColor)) set(x,y,skin);
+    }
+  }
+}
+
+const target = process.argv[2];
+if (!target) throw Error('"'Supply an output path');
+cp.execFileSync('magick',['-size',width+'x'+height,'-depth','8','RGB:-','PNG24:'+target],{input:composite});
+const decoded = require('/tmp/room-hair-m-bald1.cjs').read(target);
+if("'!decoded.equals(composite)) throw Error('"'PNG pixels differ from the composite');
+const perFrame=[0,0,0,0,0,0];
+for(let p=0;p<width*height;p++){
+  if("'!original.subarray(p*3,p*3+3).equals(decoded.subarray(p*3,p*3+3))){
+    if(!affected[p]) throw Error('"'Pixel outside edit mask changed');
+    perFrame[Math.floor((p%width)/512)+3*Math.floor(p/(width*512))]++;
+  }
+}
+console.log({perFrame});
+JS
+node /tmp/room-hair-m-bald1-compose.cjs /tmp/room-hair-m-bald1-preview.png
+magick /tmp/room-hair-m-bald1-preview.png -crop 1536x210+0+0 +repage /tmp/room-hair-top.png
+magick /tmp/room-hair-m-bald1-preview.png -crop 1536x210+0+512 +repage /tmp/room-hair-bottom.png
+magick /tmp/room-hair-top.png /tmp/room-hair-bottom.png -append /tmp/room-hair-heads.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1011ms:
+{ perFrame: [ 10503, 10460, 10590, 10491, 10407, 10455 ] }
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node <<'JS'
+const {get,original,generated,read}=require('/tmp/room-hair-m-bald1.cjs');
+for (const x of [0,178,179,180,181,190,230,236,240,248,259,266,270,275,280,285,290,295,300,305,310,313,315,317,319,322,329,331,335,345]) console.log(x,...[100,106,109,112,115,118,121,128,140].map(y=>get(original,x,y).join(',')))
+JS
+magick m_bald1_tpl.png -crop 165x152+175+35 +repage -scale 300% /tmp/room-hair-orig-head.png
+magick /tmp/room-hair-m-bald1-preview.png -crop 165x152+175+35 +repage -scale 300% /tmp/room-hair-prev-head.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 314ms:
+0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0
+178 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0
+179 0,255,0 17,78,7 18,51,9 17,43,10 18,39,7 18,38,7 18,59,7 0,255,0 0,255,0
+180 0,255,0 20,16,9 21,12,10 20,11,9 20,11,9 19,11,8 20,15,9 0,254,0 0,255,0
+181 0,255,0 21,17,11 22,15,11 22,15,11 21,14,9 20,13,9 20,16,9 0,254,0 0,255,0
+190 20,16,11 28,21,14 92,71,67 84,66,63 87,69,64 57,46,42 25,18,12 20,16,10 22,17,11
+230 91,71,67 93,73,66 30,23,18 35,26,22 31,24,18 60,47,43 63,49,45 40,29,24 9,3,3
+236 90,71,66 93,75,68 31,23,18 37,27,23 38,27,23 36,27,22 19,13,9 18,12,10 21,15,11
+240 89,69,64 87,69,63 23,16,13 35,28,23 39,28,25 42,32,25 28,20,14 6,4,2 9,5,2
+248 49,39,34 53,40,36 47,34,32 16,13,8 19,10,4 237,190,143 250,197,149 242,184,131 242,187,133
+259 97,76,71 94,72,67 96,76,70 31,21,15 35,22,17 234,177,120 203,162,115 91,66,51 243,187,134
+266 100,80,75 28,20,14 27,20,13 28,18,11 44,33,23 226,181,132 5,2,1 234,178,121 24,15,9
+270 16,12,6 29,19,14 70,48,36 237,181,130 241,188,138 235,187,139 9,5,2 233,178,125 19,13,8
+275 18,12,8 33,22,12 241,177,124 241,181,127 242,186,133 239,187,135 5,3,0 235,178,127 235,180,124
+280 236,186,136 238,182,132 243,182,131 242,182,129 243,186,131 244,186,131 243,187,132 243,190,137 242,186,132
+285 249,192,136 254,193,140 254,198,145 243,189,139 244,188,134 243,187,132 244,186,131 243,188,134 242,186,132
+290 22,14,10 15,9,6 29,19,12 244,190,144 243,190,138 244,188,136 242,187,134 243,188,135 242,186,133
+295 58,45,41 8,8,6 233,174,119 240,185,132 242,188,137 242,191,140 249,193,139 241,183,129 242,187,135
+300 26,16,13 241,192,151 240,184,131 240,185,132 241,186,133 237,184,132 0,2,0 233,175,117 2,2,1
+305 24,17,12 240,192,149 243,192,142 241,185,134 238,186,133 236,187,138 5,4,1 234,185,135 5,4,2
+310 15,9,6 28,19,14 30,19,13 135,101,74 125,94,69 113,84,62 10,4,1 98,76,57 149,110,81
+313 63,49,46 32,22,17 23,16,12 17,13,8 22,15,11 21,15,11 18,14,9 25,17,11 18,13,8
+315 63,49,46 51,40,36 43,33,29 19,14,10 23,16,11 24,16,11 21,15,10 24,16,12 20,15,9
+317 63,50,46 46,35,32 41,32,28 21,15,11 24,17,11 24,16,12 22,15,10 24,16,11 17,53,8
+319 62,47,45 45,34,30 41,32,28 23,16,11 24,17,11 24,16,11 21,15,11 24,17,12 0,251,0
+322 16,12,8 21,14,10 21,15,9 24,17,11 24,17,10 23,17,11 18,43,9 21,106,11 0,255,0
+329 20,21,10 1,252,0 0,253,0 0,254,0 0,254,0 0,254,0 0,254,0 0,255,0 0,255,0
+331 20,20,10 0,254,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0
+335 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0
+345 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0 0,255,0
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node <<'JS'
+const fs = require('node:fs');
+const path = '/tmp/room-hair-m-bald1-compose.cjs';
+let s = fs.readFileSync(path,'utf8');
+s=s.replace('const isGreen =','const exactGreen = ([r,g,b]) => r===0 && g===255 && b===0;\\nconst isGreen =');
+s=s.replace('const earShift = Math.round((earSkinX-205)*Math.max(0,Math.min(1,(y-(ear-31))/26)));','const earShift = earSkinX-208;');
+s=s.replaceAll('"'!isGreen(pixel(original,x,y))'"','"'!exactGreen(pixel(original,x,y))'"').replaceAll('"'!isGreen(originalColor)'"','"'!exactGreen(originalColor)'"');
+s=s.replace('else if ("'!isSkin(originalColor)) set(x,y,skin);'"',"'`else if (y<brow) {
+        const close = originalColor.every((v,c) => Math.abs(v-skin[c])<8);
+        const againstHair = [[-2,0],[2,0],[0,-2],[0,2]].some(([dx,dy]) => !isSkin(pixel(original,x+dx,y+dy)));
+        if(!close || againstHair) set(x,y,skin);
+      } else if (!isSkin(originalColor)) set(x,y,skin);`);
+s=s.replace('"'const contour = outlineZone && "'!isSkin(modelColor);'"','const contour = outlineZone && "'!isSkin(modelColor) && Math.min(mx-first,last-mx)<7;'"')
+  .replace('outlineZone && "'!isSkin(modelColor) && Math.min(mx-first,last-mx)<7'"','outlineZone && "'!isSkin(modelColor)'"');
+fs.writeFileSync(path,s);
+JS
+node /tmp/room-hair-m-bald1-compose.cjs /tmp/room-hair-m-bald1-preview.png
+magick /tmp/room-hair-m-bald1-preview.png -crop 1536x210+0+0 +repage /tmp/room-hair-top.png
+magick /tmp/room-hair-m-bald1-preview.png -crop 1536x210+0+512 +repage /tmp/room-hair-bottom.png
+magick /tmp/room-hair-top.png /tmp/room-hair-bottom.png -append /tmp/room-hair-heads.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1998ms:
+{ perFrame: [ 11827, 11881, 11965, 11767, 11219, 11269 ] }
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node <<'JS'
+const fs = require('node:fs');
+const path = '/tmp/room-hair-m-bald1-compose.cjs';
+let s = fs.readFileSync(path,'utf8');
+s=s.replace('const rightShift = Math.min(1,Math.max(0,(y-(brow-20))/18));','const rightShift = 1;');
+s=s.replace('const contour = outlineZone && "'!isSkin(modelColor);'"','const earStep = y>=ear-11 && x<earSkinX-6;\\n      const contour = earStep || (outlineZone && "'!isSkin(modelColor));'"');
+fs.writeFileSync(path,s);
+JS
+node /tmp/room-hair-m-bald1-compose.cjs /tmp/room-hair-m-bald1-preview.png
+magick /tmp/room-hair-m-bald1-preview.png -filter point -resize 768x512 /tmp/room-hair-full.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 927ms:
+{ perFrame: [ 11827, 11881, 11965, 11766, 11219, 11269 ] }
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cp /tmp/room-hair-m-bald1-preview.png m_bald1.png
+node <<'JS'
+const assert = require('node:assert/strict');
+const {original,read,width,height} = require('/tmp/room-hair-m-bald1.cjs');
+const output = read('m_bald1.png');
+assert.equal(output.length,1536*1024*3);
+const brows = [119,111,119,119,121,120];
+const left = [1536,1536,1536,1536,1536,1536];
+const right = Array(6).fill(0);
+for (let y=0;y<height;y++) {
+  for (let x=0;x<width;x++){
+    const p=(y*width+x)*3;
+    if(original[p]===output[p] && original[p+1]===output[p+1] && original[p+2]===output[p+2]) continue;
+    const cx=x%512,cy=y%512,i=Math.floor(x/512)+3*Math.floor(y/512);
+    assert(cx>=172 && cx<=341 && cy<184);
+    assert("'!(cx>=253 && cx<=309 && cy>=brows[i]));
+    left[i]=Math.min(left[i],cx);
+    right[i]=Math.max(right[i],cx);
+  }
+}
+assert(left.every((x,i)=>x<right[i]));
+console.log('"'Verified all six cells and pixel identity in the face and outside the head edit bounds.');
+JS
+file m_bald1.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 361ms:
+Verified all six cells and pixel identity in the face and outside the head edit bounds.
+m_bald1.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [m_bald1.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/m_bald1.png>) as a 1536×1024 PNG. I used the built-in image editor to match the bald reference, then composited the scalp edits onto all six original frames.
+
+I verified that the facial features and the pixels outside the head edit regions match the original. All six cells had green backgrounds. No other workspace file was modified.
+hook: Stop
+hook: Stop Completed
+tokens used
+61,399
+Saved [m_bald1.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/m_bald1.png>) as a 1536×1024 PNG. I used the built-in image editor to match the bald reference, then composited the scalp edits onto all six original frames.
+
+I verified that the facial features and the pixels outside the head edit regions match the original. All six cells had green backgrounds. No other workspace file was modified.

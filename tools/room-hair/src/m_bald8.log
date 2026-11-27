@@ -1,0 +1,1079 @@
+Reading prompt from stdin...
+2026-11-27T20:44:26.551587Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-11-27T20:44:26.642586Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+OpenAI Codex v0.172.0
+--------
+workdir: /Volumes/mac2/www/vida de rock/tools/room-hair/src
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a21ec0-9188-7e42-9e62-6364ea5c5ec7
+--------
+user
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as m_bald8.png. Do not modify any other file.
+
+Attached images:
+1. m_bald8_tpl.png — a 1536x1024 sheet: a 3x2 grid of six 512x512 cells. Each cell is a frame (or a zoomed-in crop of a frame) of our pixel-art game character. Some cells show the character on a flat pure green (#00FF00) background, others show the character inside the bedroom scene (bed, pillow, wall, lamp, instruments).
+2. m_bald_ref.png — how this same character looks completely bald (head shape, skin tone, ears, outline).
+
+Task: in EVERY cell, remove ALL of the character's hair so the head is completely bald, exactly like the reference: a smooth bald scalp in the same skin tone, with the same dark outline around the head, ears visible. Keep the face (eyes, eyebrows, mouth), the head position, angle and size exactly as they are. Where the hair used to cover the background, fill in what is behind it: flat pure green #00FF00 in the green cells, and the matching wall, pillow, bed or scene pixels in the scene cells.
+
+Everything else must stay pixel-identical to the input: body, clothes, pose, instruments, scene, background and position in the cell. Only the hair area changes. Composite your result over the original sheet so all unchanged pixels stay exactly the same.
+
+Style: identical to the input — chunky retro pixel art, flat colors, dark outlines, no gradients, no blur, no text, no borders between cells. Output size 1536x1024.
+
+2026-11-27T20:44:26.815117Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-11-27T20:44:26.894633Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+2026-11-27T20:44:26.910440Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-11-27T20:44:27.668223Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when AuthRequired(AuthRequiredError { www_authenticate_header: "Bearer resource_metadata=\"https://mcp.figma.com/.well-known/oauth-protected-resource\",scope=\"mcp:connect\",authorization_uri=\"https://api.figma.com/.well-known/oauth-authorization-server\"" })
+2026-11-27T20:44:27.817798Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:3845/mcp)")))
+2026-11-27T20:44:27.896538Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when Client(HttpRequest(HttpRequest("http/request failed: error sending request for url (http://127.0.0.1:4317/mcp)")))
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll use the imagegen skill to generate the bald heads, then composite the edits onto the original sheet so pixels outside the hair area stay unchanged.
+exec
+/bin/zsh -lc 'cat /Users/rafaelduarteamaral/.codex/skills/.system/imagegen/SKILL.md' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+---
+name: "imagegen"
+description: "Generate or edit raster images when the task benefits from AI-created bitmap visuals such as photos, illustrations, textures, sprites, mockups, or transparent-background cutouts. Use when Codex should create a brand-new image, transform an existing image, or derive visual variants from references, and the output should be a bitmap asset rather than repo-native code or vector. Do not use when the task is better handled by editing existing SVG/vector/code-native assets, extending an established icon or logo system, or building the visual directly in HTML/CSS/canvas."
+---
+
+# Image Generation Skill
+
+Generates or edits images for the current project (for example website assets, game assets, UI mockups, product mockups, wireframes, logo design, photorealistic images, or infographics).
+
+## Top-level modes and rules
+
+This skill has exactly two top-level modes:
+
+- **Default built-in tool mode (preferred):** built-in `image_gen` tool for image generation, editing, and transparent-image requests. Does not require `OPENAI_API_KEY`.
+- **Fallback CLI mode:** `scripts/image_gen.py` CLI. Use when the user explicitly asks for or confirms the CLI/API/model path. Requires `OPENAI_API_KEY`.
+
+Within CLI fallback, the CLI exposes three subcommands:
+
+- `generate`
+- `edit`
+- `generate-batch`
+
+Rules:
+- Use the built-in `image_gen` tool by default for normal image generation and editing requests.
+- Do not switch to CLI fallback for ordinary quality, size, or file-path control.
+- For transparent images, ask built-in `image_gen` for a transparent background and preserve the generated alpha.
+- Never silently switch from built-in `image_gen` or CLI `gpt-image-2` to CLI `gpt-image-1.5`; ask the user first unless they explicitly requested `gpt-image-1.5`.
+- The word `batch` by itself does not mean CLI fallback. If the user asks for many assets or says to batch-generate assets without explicitly asking for CLI/API/model controls, stay on the built-in path and issue one built-in call per requested asset or variant.
+- If the built-in tool fails or is unavailable, tell the user the CLI fallback exists and that it requires `OPENAI_API_KEY`. Proceed only if the user explicitly asks for that fallback.
+- If the user explicitly asks for CLI mode, use the bundled `scripts/image_gen.py` workflow. Do not create one-off SDK runners.
+- Never modify `scripts/image_gen.py`. If something is missing, ask the user before doing anything else.
+
+Built-in save-path policy:
+- In built-in tool mode, Codex saves generated images under `$CODEX_HOME/*` by default.
+- Do not describe or rely on OS temp as the default built-in destination.
+- Do not describe or rely on a destination-path argument (if any) on the built-in `image_gen` tool. If a specific location is needed, generate first and then move or copy the selected output from `$CODEX_HOME/generated_images/...`.
+- Save-path precedence in built-in mode:
+  1. If the user names a destination, move or copy the selected output there.
+  2. If the image is meant for the current project, move or copy the final selected image into the workspace before finishing.
+  3. If the image is only for preview or brainstorming, render it inline; the underlying file can remain at the default `$CODEX_HOME/*` path.
+- Never leave a project-referenced asset only at the default `$CODEX_HOME/*` path.
+- Do not overwrite an existing asset unless the user explicitly asked for replacement; otherwise create a sibling versioned filename such as `hero-v2.png` or `item-icon-edited.png`.
+
+Shared prompt guidance for both modes lives in `references/prompting.md` and `references/sample-prompts.md`.
+
+Fallback-only docs/resources for CLI mode:
+- `references/cli.md`
+- `references/image-api.md`
+- `references/codex-network.md`
+- `scripts/image_gen.py`
+
+## When to use
+- Generate a new image (concept art, product shot, cover, website hero)
+- Generate a new image using one or more reference images for style, composition, or mood
+- Edit an existing image (inpainting, lighting or weather transformations, background replacement, object removal, compositing, transparent background)
+- Produce many assets or variants for one task
+
+## When not to use
+- Extending or matching an existing SVG/vector icon set, logo system, or illustration library inside the repo
+- Creating simple shapes, diagrams, wireframes, or icons that are better produced directly in SVG, HTML/CSS, or canvas
+- Making a small project-local asset edit when the source file already exists in an editable native format
+- Any task where the user clearly wants deterministic code-native output instead of a generated bitmap
+
+## Decision tree
+
+Think about two separate questions:
+
+1. **Intent:** is this a new image or an edit of an existing image?
+2. **Execution strategy:** is this one asset or many assets/variants?
+
+Intent:
+- If the user wants to modify an existing image while preserving parts of it, treat the request as **edit**.
+- If the user provides images only as references for style, composition, mood, or subject guidance, treat the request as **generate**.
+- If the user provides no images, treat the request as **generate**.
+
+Built-in edit semantics:
+- Built-in edit mode is for images already visible in the conversation context, such as attached images or images generated earlier in the thread.
+- If the user wants to edit a local image file with the built-in tool, first load it with built-in `view_image` tool so the image is visible in the conversation context, then proceed with the built-in edit flow.
+- Do not promise arbitrary filesystem-path editing through the built-in tool.
+- If a local file still needs direct file-path control, masks, or other explicit CLI-only parameters, use the explicit CLI fallback only when the user asks for it.
+- For edits, preserve invariants aggressively and save non-destructively by default.
+
+Execution strategy:
+- In the built-in default path, produce many assets or variants by issuing one `image_gen` call per requested asset or variant.
+- In the CLI fallback path, use the CLI `generate-batch` subcommand only when the user explicitly chose CLI mode and needs many prompts/assets.
+- For many distinct assets, do not use `n` as a substitute for separate prompts. `n` is for variants of one prompt; distinct assets need distinct built-in calls or distinct CLI `generate-batch` jobs.
+
+Assume the user wants a new image unless they clearly ask to change an existing one.
+
+## Workflow
+1. Decide the top-level mode: built-in by default, including transparent-output requests; fallback CLI only if explicitly requested or confirmed.
+2. Decide the intent: `generate` or `edit`.
+3. Decide whether the output is preview-only or meant to be consumed by the current project.
+4. Decide the execution strategy: single asset vs repeated built-in calls vs CLI `generate-batch`.
+5. Collect inputs up front: prompt(s), exact text (verbatim), constraints/avoid list, and any input images.
+6. For every input image, label its role explicitly:
+   - reference image
+   - edit target
+   - supporting insert/style/compositing input
+7. If the edit target is only on the local filesystem and you are staying on the built-in path, inspect it with `view_image` first so the image is available in conversation context.
+8. If the user asked for a photo, illustration, sprite, product image, banner, or other explicitly raster-style asset, use `image_gen` rather than substituting SVG/HTML/CSS placeholders. If the request is for an icon, logo, or UI graphic that should match existing repo-native SVG/vector/code assets, prefer editing those directly instead.
+9. Augment the prompt based on specificity:
+   - If the user's prompt is already specific and detailed, normalize it into a clear spec without adding creative requirements.
+   - If the user's prompt is generic, add tasteful augmentation only when it materially improves output quality.
+10. Use the built-in `image_gen` tool by default.
+11. For transparent-output requests, ask built-in `image_gen` for a transparent background and preserve the generated alpha channel.
+12. Inspect outputs and validate: subject, style, composition, text accuracy, and invariants/avoid items.
+13. Iterate with a single targeted change, then re-check.
+14. For preview-only work, render the image inline; the underlying file may remain at the default `$CODEX_HOME/generated_images/...` path.
+15. For project-bound work, move or copy the selected artifact into the workspace and update any consuming code or references. Never leave a project-referenced asset only at the default `$CODEX_HOME/generated_images/...` path.
+16. For batches or multi-asset requests, persist every requested deliverable final in the workspace unless the user explicitly asked to keep outputs preview-only. Discarded variants do not need to be kept unless requested.
+17. If the user explicitly chooses or confirms the CLI fallback, then use the fallback-only docs for model, quality, size, `input_fidelity`, masks, output format, output paths, and network setup.
+18. Always report the final saved path(s) for any workspace-bound asset(s), plus the final prompt or prompt set and whether the built-in tool or fallback CLI mode was used.
+
+## Transparent image requests
+
+Ask built-in `image_gen` for a genuinely transparent background and preserve its alpha.
+
+## Prompt augmentation
+
+Reformat user prompts into a structured, production-oriented spec. Make the user's goal clearer and more actionable, but do not blindly add detail.
+
+Treat this as prompt-shaping guidance, not a closed schema. Use only the lines that help, and add a short extra labeled line when it materially improves clarity.
+
+### Specificity policy
+
+Use the user's prompt specificity to decide how much augmentation is appropriate:
+
+- If the prompt is already specific and detailed, preserve that specificity and only normalize/structure it.
+- If the prompt is generic, you may add tasteful augmentation when it will materially improve the result.
+
+Allowed augmentations:
+- composition or framing hints
+- polish level or intended-use hints
+- practical layout guidance
+- reasonable scene concreteness that supports the stated request
+
+Not allowed augmentations:
+- extra characters or objects that are not implied by the request
+- brand names, slogans, palettes, or narrative beats that are not implied
+- arbitrary side-specific placement unless the surrounding layout supports it
+
+## Use-case taxonomy (exact slugs)
+
+Classify each request into one of these buckets and keep the slug consistent across prompts and references.
+
+Generate:
+- photorealistic-natural — candid/editorial lifestyle scenes with real texture and natural lighting.
+- product-mockup — product/packaging shots, catalog imagery, merch concepts.
+- ui-mockup — app/web interface mockups and wireframes; specify the desired fidelity.
+- infographic-diagram — diagrams/infographics with structured layout and text.
+- scientific-educational — classroom explainers, scientific diagrams, and learning visuals with required labels and accuracy constraints.
+- ads-marketing — campaign concepts and ad creatives with audience, brand position, scene, and exact tagline/copy.
+- productivity-visual — slide, chart, workflow, and data-heavy business visuals.
+- logo-brand — logo/mark exploration, vector-friendly.
+- illustration-story — comics, children’s book art, narrative scenes.
+- stylized-concept — style-driven concept art, 3D/stylized renders.
+- historical-scene — period-accurate/world-knowledge scenes.
+
+Edit:
+- text-localization — translate/replace in-image text, preserve layout.
+- identity-preserve — try-on, person-in-scene; lock face/body/pose.
+- precise-object-edit — remove/replace a specific element (including interior swaps).
+- lighting-weather — time-of-day/season/atmosphere changes only.
+- background-extraction — transparent background / clean cutout. Ask built-in `image_gen` for actual transparency.
+- style-transfer — apply reference style while changing subject/scene.
+- compositing — multi-image insert/merge with matched lighting/perspective.
+- sketch-to-render — drawing/line art to photoreal render.
+
+## Shared prompt schema
+
+Use the following labeled spec as shared prompt scaffolding for both top-level modes:
+
+```text
+Use case: <taxonomy slug>
+Asset type: <where the asset will be used>
+Primary request: <user's main prompt>
+Input images: <Image 1: role; Image 2: role> (optional)
+Scene/backdrop: <environment>
+Subject: <main subject>
+Style/medium: <photo/illustration/3D/etc>
+Composition/framing: <wide/close/top-down; placement>
+Lighting/mood: <lighting + mood>
+Color palette: <palette notes>
+Materials/textures: <surface details>
+Text (verbatim): "<exact text>"
+Constraints: <must keep/must avoid>
+Avoid: <negative constraints>
+```
+
+Notes:
+- `Asset type` and `Input images` are prompt scaffolding, not dedicated CLI flags.
+- `Scene/backdrop` refers to the visual setting. It is not the same as the fallback CLI `background` parameter, which controls output transparency behavior.
+- Fallback-only execution notes such as `Quality:`, `Input fidelity:`, masks, output format, and output paths belong in the CLI path only. Do not treat them as built-in `image_gen` tool arguments.
+
+Augmentation rules:
+- Keep it short.
+- Add only the details needed to improve the prompt materially.
+- For edits, explicitly list invariants (`change only X; keep Y unchanged`).
+- If any critical detail is missing and blocks success, ask a question; otherwise proceed.
+
+## Examples
+
+### Generation example (hero image)
+```text
+Use case: product-mockup
+Asset type: landing page hero
+Primary request: a minimal hero image of a ceramic coffee mug
+Style/medium: clean product photography
+Composition/framing: wide composition with usable negative space for page copy if needed
+Lighting/mood: soft studio lighting
+Constraints: no logos, no text, no watermark
+```
+
+### Edit example (invariants)
+```text
+Use case: precise-object-edit
+Asset type: product photo background replacement
+Primary request: replace only the background with a warm sunset gradient
+Constraints: change only the background; keep the product and its edges unchanged; no text; no watermark
+```
+
+## Prompting best practices
+- Structure prompt as scene/backdrop -> subject -> details -> constraints.
+- Include intended use (ad, UI mock, infographic) to set the mode and polish level.
+- Use camera/composition language for photorealism.
+- Only use SVG/vector stand-ins when the user explicitly asked for vector output or a non-image placeholder.
+- Quote exact text and specify typography + placement.
+- For tricky words, spell them letter-by-letter and require verbatim rendering.
+- For multi-image inputs, reference images by index and describe how they should be used.
+- For edits, repeat invariants every iteration to reduce drift.
+- Iterate with single-change follow-ups.
+- If the prompt is generic, add only the extra detail that will materially help.
+- If the prompt is already detailed, normalize it instead of expanding it.
+- For CLI fallback only, see `references/cli.md` and `references/image-api.md` for model, `quality`, `input_fidelity`, masks, output format, and output-path guidance.
+- For transparent images, ask built-in `image_gen` for actual transparency and preserve its alpha.
+
+More principles shared by both modes: `references/prompting.md`.
+Copy/paste specs shared by both modes: `references/sample-prompts.md`.
+
+## Guidance by asset type
+Asset-type templates (website assets, game assets, wireframes, logo) are consolidated in `references/sample-prompts.md`.
+
+## gpt-image-2 guidance for CLI fallback
+
+The fallback CLI defaults to `gpt-image-2`.
+
+- Use `gpt-image-2` for new CLI/API workflows unless the user confirms a different model.
+- CLI `gpt-image-2` does not support `background=transparent`; ask before using `gpt-image-1.5` unless the user explicitly requested that model.
+- `gpt-image-2` always uses high fidelity for image inputs; do not set `input_fidelity` with this model.
+- `gpt-image-2` supports `quality` values `low`, `medium`, `high`, and `auto`.
+- Use `quality low` for fast drafts, thumbnails, and quick iterations. Use `medium`, `high`, or `auto` for final assets, dense text, diagrams, identity-sensitive edits, or high-resolution outputs.
+- Square images are typically fastest to generate. Use `1024x1024` for fast square drafts.
+- If the user asks for 4K-style output, use `3840x2160` for landscape or `2160x3840` for portrait.
+- `gpt-image-2` size may be `auto` or `WIDTHxHEIGHT` if all constraints hold: max edge `<= 3840px`, both edges multiples of `16px`, long-to-short ratio `<= 3:1`, total pixels between `655,360` and `8,294,400`.
+
+Popular `gpt-image-2` sizes:
+- `1024x1024` square
+- `1536x1024` landscape
+- `1024x1536` portrait
+- `2048x2048` 2K square
+- `2048x1152` 2K landscape
+- `3840x2160` 4K landscape
+- `2160x3840` 4K portrait
+- `auto`
+
+## Fallback CLI mode only
+
+### Temp and output conventions
+These conventions apply only to the CLI fallback. They do not describe built-in `image_gen` output behavior.
+- Use `tmp/imagegen/` for intermediate files (for example JSONL batches); delete them when done.
+- Write final artifacts under `output/imagegen/`.
+- Use `--out` or `--out-dir` to control output paths; keep filenames stable and descriptive.
+
+### Dependencies
+Prefer `uv` for dependency management in this repo.
+
+Required Python package:
+```bash
+uv pip install openai
+```
+
+Optional for image inspection and downscaling:
+```bash
+uv pip install pillow
+```
+
+Portability note:
+- If you are using the installed skill outside this repo, install dependencies into that environment with its package manager.
+- In uv-managed environments, `uv pip install ...` remains the preferred path.
+
+### Environment
+- `OPENAI_API_KEY` must be set for live API calls.
+- Do not ask the user for `OPENAI_API_KEY` when using the built-in `image_gen` tool.
+- Never ask the user to paste the full key in chat. Ask them to set it locally and confirm when ready.
+
+If the key is missing, give the user these steps:
+1. Create an API key in the OpenAI platform UI: https://platform.openai.com/api-keys
+2. Set `OPENAI_API_KEY` as an environment variable in their system.
+3. Offer to guide them through setting the environment variable for their OS/shell if needed.
+
+If installation is not possible in this environment, tell the user which dependency is missing and how to install it into their active environment.
+
+### Script-mode notes
+- CLI commands + examples: `references/cli.md`
+- API parameter quick reference: `references/image-api.md`
+- Network approvals / sandbox settings for CLI mode: `references/codex-network.md`
+
+## Reference map
+- `references/prompting.md`: shared prompting principles for both modes.
+- `references/sample-prompts.md`: shared copy/paste prompt recipes for both modes.
+- `references/cli.md`: fallback-only CLI usage via `scripts/image_gen.py`.
+- `references/image-api.md`: fallback-only API/CLI parameter reference.
+- `references/codex-network.md`: fallback-only network/sandbox troubleshooting for CLI mode.
+- `scripts/image_gen.py`: fallback-only CLI implementation. Use only when the user explicitly chooses or confirms CLI mode.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "pwd && ls -la && rg --files .. | rg 'm_bald(8_tpl|_ref)\\.png"'$'"'" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+/Volumes/mac2/www/vida de rock/tools/room-hair/src
+total 33264
+drwxr-xr-x@ 79 rafaelduarteamaral  staff    2528 Nov 27 17:44 .
+drwxr-xr-x@  5 rafaelduarteamaral  staff     160 Nov 27 17:41 ..
+-rw-r--r--@  1 rafaelduarteamaral  staff   65700 Nov 27 17:31 f_bald1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  309527 Nov 27 17:31 f_bald1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   69737 Nov 27 17:32 f_bald10.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  166005 Nov 27 17:32 f_bald10.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1564 Nov 27 17:28 f_bald10_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  157058 Nov 27 17:28 f_bald10_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald1_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  471188 Nov 27 17:28 f_bald1_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   77753 Nov 27 17:34 f_bald2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  457558 Nov 27 17:34 f_bald2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald2_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  517177 Nov 27 17:28 f_bald2_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   45049 Nov 27 17:33 f_bald3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  666736 Nov 27 17:33 f_bald3.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald3_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  521003 Nov 27 17:28 f_bald3_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   50648 Nov 27 17:33 f_bald4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  471012 Nov 27 17:33 f_bald4.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald4_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  326628 Nov 27 17:28 f_bald4_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   71587 Nov 27 17:37 f_bald5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  527338 Nov 27 17:37 f_bald5.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald5_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  458866 Nov 27 17:28 f_bald5_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   60661 Nov 27 17:37 f_bald6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  559525 Nov 27 17:37 f_bald6.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald6_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  486799 Nov 27 17:28 f_bald6_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   65001 Nov 27 17:39 f_bald7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  592383 Nov 27 17:39 f_bald7.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald7_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  529770 Nov 27 17:28 f_bald7_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   73901 Nov 27 17:37 f_bald8.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  633918 Nov 27 17:37 f_bald8.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald8_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  580385 Nov 27 17:28 f_bald8_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   51069 Nov 27 17:38 f_bald9.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  432209 Nov 27 17:38 f_bald9.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 f_bald9_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  405462 Nov 27 17:28 f_bald9_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   79755 Nov 27 17:28 f_bald_ref.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   16224 Nov 27 17:28 frames.json
+-rw-r--r--@  1 rafaelduarteamaral  staff   81490 Nov 27 17:41 m_bald1.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  328810 Nov 27 17:40 m_bald1.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   44254 Nov 27 17:40 m_bald10.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  154793 Nov 27 17:40 m_bald10.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1564 Nov 27 17:28 m_bald10_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  146916 Nov 27 17:28 m_bald10_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald1_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  430849 Nov 27 17:28 m_bald1_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   68534 Nov 27 17:42 m_bald2.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  459905 Nov 27 17:42 m_bald2.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald2_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  491221 Nov 27 17:28 m_bald2_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   53819 Nov 27 17:44 m_bald3.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald3_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  555369 Nov 27 17:28 m_bald3_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   60394 Nov 27 17:44 m_bald4.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald4_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  336266 Nov 27 17:28 m_bald4_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   50652 Nov 27 17:44 m_bald5.log
+-rw-r--r--@  1 rafaelduarteamaral  staff  554203 Nov 27 17:44 m_bald5.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald5_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  451219 Nov 27 17:28 m_bald5_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   92632 Nov 27 17:43 m_bald6.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald6_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  502107 Nov 27 17:28 m_bald6_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   57279 Nov 27 17:44 m_bald7.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald7_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  523041 Nov 27 17:28 m_bald7_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    4278 Nov 27 17:44 m_bald8.log
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald8_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  501403 Nov 27 17:28 m_bald8_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff    1562 Nov 27 17:28 m_bald9_prompt.txt
+-rw-r--r--@  1 rafaelduarteamaral  staff  479964 Nov 27 17:28 m_bald9_tpl.png
+-rw-r--r--@  1 rafaelduarteamaral  staff   66867 Nov 27 17:28 m_bald_ref.png
+-rwxr-xr-x@  1 rafaelduarteamaral  staff     211 Nov 27 17:28 run.sh
+../src/m_bald_ref.png
+../src/m_bald8_tpl.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "which magick; which node; python3 -c 'import PIL,numpy; print(PIL.__version__)'; ls -l /Users/rafaelduarteamaral/.codex/generated_images/01a21ec0-9188-7e42-9e62-6364ea5c5ec7; file m_bald8_tpl.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+/opt/homebrew/bin/magick
+/Users/rafaelduarteamaral/.nvm/versions/node/v20.19.6/bin/node
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import PIL,numpy; print(PIL.__version__)
+    ^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'PIL'
+total 3480
+-rw-r--r--@ 1 rafaelduarteamaral  staff  1778572 Nov 27 17:45 exec-c3d54ede-91ce-42fc-b99f-abf537d0058c.png
+m_bald8_tpl.png: PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/room-bald8-grid.js <<'EOF'
+const {execFileSync}=require('child_process');
+const src=process.argv[2]||'m_bald8_tpl.png';
+const crops=[[150,130],[635,125],[1175,125],[170,642],[675,648],[1190,648]];
+const tiles=crops.map(([x,y],i)=>{
+  const draw=[];
+  for(let p=10;p<220;p+=10){draw.push("'`stroke rgba(0,255,255,0.40) line ${p},0 ${p},200 line 0,${p} 230,${p}`);}
+  const labels=[];
+  for(let p=10;p<220;p+=20) labels.push(`text ${p},9 '"'"'${x+p}'"'"'`);
+  for(let p=10;p<200;p+=10) labels.push(`text 0,${p} '"'"'${y+p}'"'"'`);
+  const out=`/tmp/room-bald8-grid-${i}.png`;
+  execFileSync('"'magick',[src,'-crop',"'`230x200+${x}+${y}`,'"'+repage','-draw',draw.filter((_,i)=>i<19).join(' '),'-font','Helvetica','-pointsize','8','-fill','cyan','-draw',labels.join(' '),out]);
+  return out;
+});
+execFileSync('magick',['montage',...tiles,'-tile','3x2','-geometry','+5+5','-background','black','/tmp/room-bald8-grid.png']);
+EOF
+node /tmp/room-bald8-grid.js" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 0ms:
+magick: unable to read font `Helvetica' @ error/annotate.c/RenderFreetype/1660.
+node:child_process:930
+    throw err;
+    ^
+
+Error: Command failed: magick m_bald8_tpl.png -crop 230x200+150+130 +repage -draw stroke rgba(0,255,255,0.40) line 10,0 10,200 line 0,10 230,10 stroke rgba(0,255,255,0.40) line 20,0 20,200 line 0,20 230,20 stroke rgba(0,255,255,0.40) line 30,0 30,200 line 0,30 230,30 stroke rgba(0,255,255,0.40) line 40,0 40,200 line 0,40 230,40 stroke rgba(0,255,255,0.40) line 50,0 50,200 line 0,50 230,50 stroke rgba(0,255,255,0.40) line 60,0 60,200 line 0,60 230,60 stroke rgba(0,255,255,0.40) line 70,0 70,200 line 0,70 230,70 stroke rgba(0,255,255,0.40) line 80,0 80,200 line 0,80 230,80 stroke rgba(0,255,255,0.40) line 90,0 90,200 line 0,90 230,90 stroke rgba(0,255,255,0.40) line 100,0 100,200 line 0,100 230,100 stroke rgba(0,255,255,0.40) line 110,0 110,200 line 0,110 230,110 stroke rgba(0,255,255,0.40) line 120,0 120,200 line 0,120 230,120 stroke rgba(0,255,255,0.40) line 130,0 130,200 line 0,130 230,130 stroke rgba(0,255,255,0.40) line 140,0 140,200 line 0,140 230,140 stroke rgba(0,255,255,0.40) line 150,0 150,200 line 0,150 230,150 stroke rgba(0,255,255,0.40) line 160,0 160,200 line 0,160 230,160 stroke rgba(0,255,255,0.40) line 170,0 170,200 line 0,170 230,170 stroke rgba(0,255,255,0.40) line 180,0 180,200 line 0,180 230,180 stroke rgba(0,255,255,0.40) line 190,0 190,200 line 0,190 230,190 -font Helvetica -pointsize 8 -fill cyan -draw text 10,9 '160' text 30,9 '180' text 50,9 '200' text 70,9 '220' text 90,9 '240' text 110,9 '260' text 130,9 '280' text 150,9 '300' text 170,9 '320' text 190,9 '340' text 210,9 '360' text 0,10 '140' text 0,20 '150' text 0,30 '160' text 0,40 '170' text 0,50 '180' text 0,60 '190' text 0,70 '200' text 0,80 '210' text 0,90 '220' text 0,100 '230' text 0,110 '240' text 0,120 '250' text 0,130 '260' text 0,140 '270' text 0,150 '280' text 0,160 '290' text 0,170 '300' text 0,180 '310' text 0,190 '320' /tmp/room-bald8-grid-0.png
+magick: unable to read font `Helvetica' @ error/annotate.c/RenderFreetype/1660.
+
+    at genericNodeError (node:internal/errors:984:15)
+    at wrappedFn (node:internal/errors:538:14)
+    at checkExecSyncError (node:child_process:891:11)
+    at execFileSync (node:child_process:927:15)
+    at /private/tmp/room-bald8-grid.js:11:3
+    at Array.map (<anonymous>)
+    at Object.<anonymous> (/private/tmp/room-bald8-grid.js:4:19)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+    at Module.load (node:internal/modules/cjs/loader:1266:32) {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(80) [Uint8Array] [
+      109,  97, 103, 105,  99, 107,  58,  32, 117, 110,  97,  98,
+      108, 101,  32, 116, 111,  32, 114, 101,  97, 100,  32, 102,
+      111, 110, 116,  32,  96,  72, 101, 108, 118, 101, 116, 105,
+       99,  97,  39,  32,  64,  32, 101, 114, 114, 111, 114,  47,
+       97, 110, 110, 111, 116,  97, 116, 101,  46,  99,  47,  82,
+      101, 110, 100, 101, 114,  70, 114, 101, 101, 116, 121, 112,
+      101,  47,  49,  54,  54,  48,  46,  10
+    ]
+  ],
+  pid: 23923,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(80) [Uint8Array] [
+    109,  97, 103, 105,  99, 107,  58,  32, 117, 110,  97,  98,
+    108, 101,  32, 116, 111,  32, 114, 101,  97, 100,  32, 102,
+    111, 110, 116,  32,  96,  72, 101, 108, 118, 101, 116, 105,
+     99,  97,  39,  32,  64,  32, 101, 114, 114, 111, 114,  47,
+     97, 110, 110, 111, 116,  97, 116, 101,  46,  99,  47,  82,
+    101, 110, 100, 101, 114,  70, 114, 101, 101, 116, 121, 112,
+    101,  47,  49,  54,  54,  48,  46,  10
+  ]
+}
+
+Node.js v20.19.6
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-11-27T20:45:32.983205Z ERROR codex_core::tools::router: error=unable to locate image at `/tmp/room-bald8-grid.png`: No such file or directory (os error 2)
+exec
+/bin/zsh -lc "sed -i '' 's|Helvetica|/System/Library/Fonts/Menlo.ttc|' /tmp/room-bald8-grid.js
+node /tmp/room-bald8-grid.js" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 386ms:
+montage: unable to read font `' @ error/annotate.c/RenderFreetype/1660.
+node:child_process:930
+    throw err;
+    ^
+
+Error: Command failed: magick montage /tmp/room-bald8-grid-0.png /tmp/room-bald8-grid-1.png /tmp/room-bald8-grid-2.png /tmp/room-bald8-grid-3.png /tmp/room-bald8-grid-4.png /tmp/room-bald8-grid-5.png -tile 3x2 -geometry +5+5 -background black /tmp/room-bald8-grid.png
+montage: unable to read font `' @ error/annotate.c/RenderFreetype/1660.
+
+    at genericNodeError (node:internal/errors:984:15)
+    at wrappedFn (node:internal/errors:538:14)
+    at checkExecSyncError (node:child_process:891:11)
+    at execFileSync (node:child_process:927:15)
+    at Object.<anonymous> (/private/tmp/room-bald8-grid.js:14:1)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+    at Module.load (node:internal/modules/cjs/loader:1266:32)
+    at Module._load (node:internal/modules/cjs/loader:1091:12)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:164:12) {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(72) [Uint8Array] [
+      109, 111, 110, 116,  97, 103, 101,  58,  32, 117, 110,  97,
+       98, 108, 101,  32, 116, 111,  32, 114, 101,  97, 100,  32,
+      102, 111, 110, 116,  32,  96,  39,  32,  64,  32, 101, 114,
+      114, 111, 114,  47,  97, 110, 110, 111, 116,  97, 116, 101,
+       46,  99,  47,  82, 101, 110, 100, 101, 114,  70, 114, 101,
+      101, 116, 121, 112, 101,  47,  49,  54,  54,  48,  46,  10
+    ]
+  ],
+  pid: 24049,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(72) [Uint8Array] [
+    109, 111, 110, 116,  97, 103, 101,  58,  32, 117, 110,  97,
+     98, 108, 101,  32, 116, 111,  32, 114, 101,  97, 100,  32,
+    102, 111, 110, 116,  32,  96,  39,  32,  64,  32, 101, 114,
+    114, 111, 114,  47,  97, 110, 110, 111, 116,  97, 116, 101,
+     46,  99,  47,  82, 101, 110, 100, 101, 114,  70, 114, 101,
+    101, 116, 121, 112, 101,  47,  49,  54,  54,  48,  46,  10
+  ]
+}
+
+Node.js v20.19.6
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -i '' \"s/\\['montage',...tiles/['montage','-font','\\/System\\/Library\\/Fonts\\/Menlo.ttc',...tiles/\" /tmp/room-bald8-grid.js
+node /tmp/room-bald8-grid.js
+cp /tmp/room-bald8-grid.png /tmp/room-bald8-original.png
+node /tmp/room-bald8-grid.js /Users/rafaelduarteamaral/.codex/generated_images/01a21ec0-9188-7e42-9e62-6364ea5c5ec7/exec-c3d54ede-91ce-42fc-b99f-abf537d0058c.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1390ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/room-bald8-ascii.js <<'EOF'
+const {execFileSync}=require('child_process');
+const data=execFileSync('magick',[process.argv[2]||'m_bald8_tpl.png','-depth','8','rgb:-'],{maxBuffer:8000000});
+const crops=[[160,136,380,320],[640,132,880,320],[1176,128,1392,320],[168,646,376,828],[676,650,892,811],[1192,652,1408,792]];
+for(const [x1,y1,x2,y2] of crops) {
+  console.log(x1,y1,Array.from({length:Math.ceil((x2-x1)/4)},(_,i)=>String((x1+i*4)%100).padStart(2,0)[0]).join(''));
+  for(let y=y1;y<y2;y+=4){
+    let line='';
+    for(let x=x1;x<x2;x+=4){
+      const i=(y*1536+x)*3, [r,g,b]=data.subarray(i,i+3);
+      line+=r<45?'#':r<115?'h':r<175?'~':r-g>61?'Y':r>245?'s':r>220?'.':'+';
+    }
+    console.log(y,line);
+  }
+}
+EOF
+node /tmp/room-bald8-ascii.js" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 0ms:
+160 136 6667788899000112223344455666778889900011222334445566677
+136 .......................Y..............YY..YY.YYYYYYY...
+140 ......Y........Y.......Y..Y.YY..YY.~######+YYYYYYYYYYY.
+144 ..YY..YY..Y........YYsssssssY..YYYs~######h+YYYYYYYYY.Y
+148 ...........Y.......h##################hh~##~Y.......YYY
+152 ....YY..........YY.###################hhh##~YY........Y
+156 ....YYYYYY...Y.YYYs###################hhh##~YYY....Y..Y
+160 ............YYhhhhh###hhhhhhhhhhhhhhhhhhh##h++++...Y..Y
+164 ...Y........Y#########hhhhhhhhhhhhhhhhhhh########~..YYY
+168 YYYYYYYYYYYY.##hhhhhhhhhhhhhhhhhhhhhhhhhh#########sYY.Y
+172 YYYY.YYYYYY+~##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh####sY..Y
+176 YYYY.YYY+~####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###sYYYY
+180 YY.YYYYY#.###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###ssYY.
+184 ..YYYYY#h.##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#####.YY
+188 YYYYYY~#~###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh######+Y
+192 YYYYYs####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###+.
+196 YYYYYs###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##+Y
+200 ..YY..##hhhhhhhhhhhhhhhhhhhhhhhhhhhh#####hhhh#hhhhh##+Y
+204 ....s####hhhhhhhhhhhhhhhhhhhhhhhhhhh##hh#hh###hhh####+Y
+208 ....s+####hhhhhhhhhhhhhhhhhhhhhhhh###~.+#hh###hhh####+Y
+212 ..Y.+#+###hhhhhhhhhhhhhhhhhhhhhhhh###..~###+~#hhh####YY
+216 YY.s#.###hhhhhhhhhhhhhhhhhhhhhhh###h~YY~#h~Y+##hh##s#Y.
+220 ...sh####hhhhhhhhhhhhhhhhhh#######h+YYYYsYYY+##hh####.Y
+224 ...~###hhhhhhhhhh#######h#######hsYYYYYYYYYYY.#####+Y.Y
+228 ...h###hhhhhhhhhh##########+++~~+.YYYYYYYYYYYY#####Y...
+232 ..+#hY#hhhhhhhhhhhhhhhh####YYY+h##hhhsssssh##h#####Y.Y.
+236 ..+#+Y###hhhhhhhhhhhhhhh##....######hss...#########.Y.Y
+240 Y.h#.s+##hhhhhhhhhhhhhhh##....hsss...sssss.sY.##hh+.Y.Y
+244 hh#hsY###hhhhhhhh#####hh##sYYYYs+~~+sssssss++.##+##YY.Y
+248 #####+###hhhhhhh######hh##sYYYYs~##hsssssss##.##+h+YY..
+252 #hhh#####hhhhhhh#hhhh#h###sssYYs~##hssYsssY##.##+YYYY..
+256 Y.YYY~###hhhhhh##YYYs+####sssYYs~##hYYYYsss##.##+Y....Y
+260 #+YYYY###h##hhh##YYYY~###hssssss~##hYYYYYY.##.##+......
+264 ##sYYY.##h##hhh##YY~Y+h##hssssss~##hYYYYYYY##.##+YYYY..
+268 ##sY...h#hY#hhh##YY~YYs##hssssss+h~+YYYYYYY~~.##+YYYY..
+272 h#sYs~.h#hYYhhh###YYYYshh~ssssssssYYYYYYYYYYYY##+YYYY..
+276 h###s..##hYY#####h~YY.s.sssssYssssYYYYYYYYYYYY##+Y..Y..
+280 Y~~###~Y#hYYY#####h+++.YYYYsYYYYYYYsYssssYYYYY##+.YY...
+284 ssY+#####Y.YY##h#######sYYYYYYYYYYY.ssssssYYYY##+......
+288 YYYss+.####YsY#########.YYYYYYYYYYY~hhhhhh.Y.~##.Y..YY.
+292 YYYYssssY~###hs#########YYYYYYYYYYY.hhhh~~YY~##h#YYYYY.
+296 YYYYYss.Ys..#############hYYYYYYYYYYYYYYYY.s##h+YYYYYYY
+300 sYYYYYssYsYYY.###hh#######hYYYYYYYYYYYYYYY+###~sYYYYYYY
+304 sssssssYYYYYYYsh###########~+YY..........Y+##~..YYYYYYY
+308 YYYY~YYYYYYYYYYYYh#h####+hh#################+sYYYY...YY
+312 YYYYY~~~YYYYYYYYY~#.####YYY.+##############++YYY..YY.Y.
+316 ###~~~~~~~~~~~h###hY###hYYYYY.+h##hhh##~#sssYYYYYY...YY
+640 132 444556667788899000112223344455666778889900011222334445566677
+132 .Y......Y..##..Y##+..YYYYYYYYYY.YYYYYYY.Y.~~~~++.....YYYYYYY
+136 .YYYYY.YYY~#~.Yh##YYYYYYYYYYYYYYYY..Y.YYYs#####~...YYY..YYYY
+140 .YYY.YYYYY#h..~##sYYYYYYY+~~~~~~+YYYssYYs#######+.Y.YYYYYYYY
+144 ..YY.YYYYh#+YYh#.YYYYYYY.h############hhh##hhh###+YYYYYY.YYY
+148 YYYYYh####h..~##sshhhh~~~##################hhhh##+YYYYYYYYYY
+152 YYYs######~Y~##sYs##########hhhh###########hhhh##hsYYYYYYYYY
+156 YYY+##.YY##h##~Y.h#########hhhhhhhhhhhhhhhh#hhhh###hYYYYYYYY
+160 ..~##+sY...###s..h#hhhhhhhhhhhhhhhhhhhhhhhhhhhhh####..YYYY.Y
+164 YY###sYYY...##~..~###hhhhhhhhhhhhhhhhhhhhhhhhhhhh###YY..Y.YY
+168 .~##sss...Y+h#~h###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###YYY.YYYY
+172 +##~ssss.YYYY~####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#######sYYY
+176 +##s.ssss.Yh#####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh########Y..
+180 +##ssss..sh##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#hhhhh##...
+184 +##....hss~#hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##Y..
+188 +##hs..#+.s~##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#hY..
+192 .h###+Y#.s.+###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#hY.Y
+196 Y+#######~s~###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###.YY
+200 Yh#.+#########hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh####~Y
+204 .####hhh####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###~
+208 .h###YY.####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##~
+212 .Ys##.YY####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##+
+216 YYY##....####hhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhhhh#hhhhh##+
+220 ssY##hYsY##h##hhhhhh#hhhhhhhhhhhhhhhhhhhh####hhhh###hhh####+
+224 ##~###ss.#####hhhhhhhhh#hhhhhhhhhhhhhhh###.##hh#####hhh####+
+228 ###+##YY.Yh###hhhhhhh####hhhhhhhhhhhhhh###.##h##~~###hh####+
+232 ~h##s#sY.Yh###hhhhhhhhhhh###h#hhhhhh#####s.###hhYY###hh##YYY
+236 hhh#s#h..YY###hhhhhhhhhhhhhh###########sYYYhhhssYYhh#hh###+.
+240 ####h~#Y.Ys+##hhhhhhhhhhhhh##hh######YsYsss.ssssYYYh#####Y..
+244 ssY###~.Y.h####hhhh#####hh###~YYY..ssYYYYsYYYYYYYs.h####~...
+248 ssssY###h+~#h##hhh######hh###+YYYhh~.YYYYYYYYYYYs+sh####+...
+252 YYYssYh####++h#hhh#h.h..#h##hYsY+#####.+YYYYYshhh#######.Y..
+256 YYYYYs.ssh###h~#hh#h.Y.+#h##+YYY+hhh####hYYYY+#######h~...YY
+260 YYYYYYsssss~h###hh#h.Y++h###..sssss.++++.YYYYY++.s###sh~..YY
+264 YYYYYYYYYYYs.s#####h.Y~Y.###..sssss~~~+sYYYYYY~~+Y###.YYY.YY
+268 ssYYYYYYYYYYYYsYh##h.#+.s###.ssssssh##h..YYYY+##~.##hYYYYYYY
+272 YYYYYYYYYYsYYYYYYY###s#.sh#~Yssssssh##hY.YYYY+##~h##+..YYYYY
+276 ~YYYYYYYYYYYYYYYsYY###+..YsYYYYYsssh##hY.YYYY+##+h##+YYYY.YY
+280 #h~~~~~~~~~YYYYYYhh######YYYYYYYYssh##hYYYYYY+##+###~..YYYYY
+284 #####hhhhhhhhhh#####+####sYYYYYYYYYY++.YYYYYY..++##h+..YYYYY
+288 ##s+###############sY####.#YYYYYYYYYYYYYYYYYYYYY.##~...YYYYY
+292 ##YYYYhhYYYY##hhhhhYYYhh##s##YYYYYYYYYYYYssYYssss##~...YYYYY
+296 ##..YYY########hhhhhhhhhh#~~sYYYYYYYYYsssssYssss###+...YYYYY
+300 ##YYYYYY########hhhhhhhhh###.#ssYYYYs+hhhhh~..~###hYYYYYYYYY
+304 #sYYYYYYYYYYYYh##hhhhhhhh##h#ssssYsss+h#####+.h##h+.YY.YYYYY
+308 YYYYYYYYYYYYYYsh##hhhhhhhh##hhhs.s.....ssssssh##h~YY..YYYYYY
+312 YYYYYY.YYYYYYYY+###hhhhhhhh#hh####+........~#####hYYYYYYYYYY
+316 YYYYYYY++~~~~~~~~~~~~~~hhhh#####s~################.Y...YYYYY
+1176 128 788899000112223344455666778889900011222334445566677888
+128 ........YYYYYYYYYYYYYYYYY.YYYYY..Y.ssssss...Y.YYYYY...
+132 ......YYYYYYYYYYYYYYYYY..YYYYYY.Y..######s....YYYY....
+136 Y....Y.YYY...YYYYYYs.sY.YYYYYYY.YY~######h...YYYYYYY.Y
+140 YYYYYYYYYYYYYYYYYY+hhhhhhh~...YYY.~#######+YYY..YYYYY.
+144 YYYYYYYYYYYYYYYYYY###################hhh##h.YYYYYYYYY.
+148 YYYYYYYYYY+~~~~~~~###################hhhh##~YYYY.YYYYY
+152 YYYYYYY.Y~##########hhhhhhhhhhhhhhh##hhhh###~YYYYYYYYY
+156 YYYYYYYYYh#hh########hhhhhhhhhhhhhhhhhhhhh##hsYYYYYYY.
+160 YYYY.YYY.###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###sYYYYYYYY
+164 ..........~#hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###.YYYY.YYY
+168 Y.......s+####hhhhhhhhhhhhhhhhhhhhhhhhhhhh#######+YYY.
+172 ....Y.Yh##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh########hY..
+176 .YYY+hh##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##hYY.
+180 ....~###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#hhhhh##h..Y
+184 YY..###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##h.YY
+188 ....+h##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##h...
+192 ....Y.###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###.YY
+196 Y..YY~###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###Y..
+200 ..+hh####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##YY.
+204 ..+###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh...
+208 .Y~##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh+Y.
+212 .Y~#hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#hhhhhh#hhhhhhhYY
+216 YYY##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##hhhhh##..
+220 .YY####hhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhh###hhhh###.Y
+224 YYY.####hhhhhhhhhhhhhhhhhhhhhhhhhh#hh#hhh####hhh###hY.
+228 .Y..+##hhhhhhhh##hhhhhhhhhhhhhhh###.~#h###.~###h##~h..
+232 .YYYY##hhhhhhhhhh######hhhhhh####hYs~###~sY+###h##hh..
+236 ..YYY##hhhhhhhhhhhhh###hhhhhh####~Ys~#h~.YYY~##h##h+..
+240 .YYY.##hhhhhhhhhhhhhh#########~~YYYYYssYYYYY+#####h...
+244 .YYYY##hhhhhh###hhhh###~~~~~~~YYYYYYYYYYsYss+####h..YY
+248 YYYYYhh##hhh######hh##hYYY+~++YYYYYYYsssss#######~Y...
+252 h+~Y...##hh#######hh##hYY~####hssYYYsss.+h######.Y....
+256 ###++Y+###h###sssh#h#~sYY+#######+ssss.###hh####YY..YY
+260 sh###h~###h####YY####+YYY.~.++~~h+sssss~+.Ysh##~~YYYYY
+264 sss~h##########hh~h##.YYYYYY~hhhsssssss~##ss#####YYYY.
+268 YYYs.s#######h.YYYh##.YYYsssh##hs.sssss~##ss#######hYY
+272 YYYYYYsYh#####.YYYh##.YYYsssh##hsssssss~##s.########hh
+276 YYsYYYYYYY#####hsYYY+YYYYYYsh##hs.sssssh##s~##hh######
+280 YYYYYYYYsYYh#####hhYYYYYYYYYh##hsssYYYsh##.###hhhhhh##
+284 ~~~YYYYYYhhhh#####h.YYYYYYYY..ssssYYYYYYss.###hhhhhhhh
+288 hhhhhhh#####+h##h#h+YsssYYYYYYsYYYYYYYYYsY.###hhhhhhhh
+292 ###########sYh##hh#hYsssYYYYYYYYYYYYYYYsss.###hhhhhhh#
+296 hhhhhhhhhh#YYYh#hh##sssssYYYsYYYYYYYYYYYss####hhhhhh#Y
+300 hhhhhhhhhh##hhh##h###hYssYYYYss+.s.Y.YYYsh###hhhhhh##Y
+304 h#hhhh########hh#hhh###YYYYYsss######YYY#####hhhhh##hY
+308 hhhhh##hss######h#hhh##+.sYYsss~~~~~~Y..###hhhhhhh##hh
+312 #hhh##ssssh#######hhh####~sssss......s#####hhhhhhh##h#
+316 #hhh#~ssssss.s####h#hh###############################+
+168 646 6778889900011222334445566677888990001122233444556667
+646 ............YY.................YY.YYYY.YYYYY........
+650 ..............Y..............YY..sh####.YYY.........
+654 ......Y.......Y..Y.YY..YY..YYYYY.h######~YYYY.Y..Y..
+658 .Y........YYY....+++++++++++++++~########~YY.YY.....
+662 ..Y.............+###################hhh##h.YYYY...YY
+666 .......YY.Y.....+###################hhh##h...YYY....
+670 Y...Y.YYYYYY..Ys+###################hhh##hY..YY.Y.Y.
+674 ...YYY.YY.+########hhhhhhhhhhhhhhhhhhhh##hY..Y......
+678 ...YYYY+~~~########hhhhhhhhhhhhhhhhhhhh#######Y....Y
+682 YYYY.~h######hhhhhhhhhhhhhhhhhhhhhhhhhh#######YY....
+686 YYYYs~#######hhhhhhhhhhhhhhhhhhhhhhhhh#h######YYYY..
+690 YYYYs~##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh.YYYYY
+694 YYYYYY~###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#YYYYY
+698 YYYYYY+####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh#.YYY.
+702 YYYYYYh##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##sYY.Y
+706 ....+##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh.YY.Y
+710 ...h###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh+YYY
+714 ..Y###hhhhhhhhhhhhhhhhhhhhhhhhhhhh#####hhhh#hhhhhYY.
+718 .Y.h###hhhhhhhhhhhhhhhhhhhhhhhhhh##~+h#hhh##hhhh##.Y
+722 YYY.###hhhhhhhhhhhhhhhhhhhhhhhhh###..h#hh###hhh###Y.
+726 ...Y~##hhhhhhhhhhhhhhhhhhhhhhhh###h.s####+~#hhh###YY
+730 Y..+###hhhhhhhhhhhhhhhhhhhhhhh###hsYs##hh.+##hh###YY
+734 .+####hhhhhhhhh#######hh#######h.sYYYss#h#+###h###.Y
+738 Y+##hhhhhhhhhhh#######h##hhhhh~Y..YsYsY##++#######s.
+742 .+##hhhhhhhhhhhhhhhhh####sssssssssssssssss+#####+..Y
+746 .+#####hhhhhhhhhhhhhh###hsY+######.ssssh########.Y..
+750 .+#####hhhhhhhhhhhhhh##~YYYh######.ssssh########....
+754 Y+#####hhhhhhhhhhhhhh##~YYYh.ssssssssss..#######YYYY
+758 Y.~####hhhhhhh#####hh##hYYY.ss..sssssssss#######YYYY
+762 YYY.h##hhhhhh#######h#h+YYYYYs###..sYsss~#~s###~.Y..
+766 YYYYh##hhhhhh#h...~###hsYYYYYs###.YYYYY.h#~s##h...Y.
+770 YYY.h##h#hhh##hssY~###hsssYsYs###.YYYYssh#~s#h......
+774 .Y..~####hhh##hYYY~h##hsssssss###..YYY.sh#~s#h.YY..Y
+778 YYYY~#####hh##hYY~..h#~sssssss###.sYYsssh#~s#h......
+782 YYYYY++h##hh##hYYY.s##~ssssssssssssssssssss~#h..Y..Y
+786 YYYYY..~##hh##h....ss..ssssssssssssssssss..h#h......
+790 YYYY...~########~ssss.sssssYsss~########+..h#h...YY.
+794 YYYYYYYY.+##########~ssssYYYYs.h########+.Yh#h......
+798 Y.YYYYYYYY###h######~YsYYYYYYYY##h~~~###+..h#h......
+802 ##YsYY.YY.Yh#####h##~YYYYYYYYY+#YYYYYh##+Y.##h.YY..Y
+806 ~###hsY....++########hsYYYYYYYY#~~~~~h#~+s###h.YYYY.
+810 +YY####s~Y~###########~hYYYYYYs########ss####.YYYYYY
+814 #~~#####+h##############sYsssYY++++++....##hYY.YYYYY
+818 ######h##~###hhhhh#######+sssssssss.....h#h+YYYYYYYY
+822 ######hYh#+###hhhhh####hhh################~.YYYYYYYY
+826 hhss.##Y~#.hhh###hhhh#~.sh###############~Y.Y.YYYYYY
+676 650 788899000112223344455666778889900011222334445566677888
+650 ..YYYYYY..YY..YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY........
+654 ....YYYYYYY.YYYYYYYYYYYYYYYYYYYYYYYYYY.YYYYYYY........
+658 ....YYY.YYYYYYYYYYYYYYYYYYYYYYYYY######YYY.YYYY.......
+662 ..YYY...YYYYYYYYYY..Y......YYYYY.######~YYY.....YY..YY
+666 ..YYYYY...YYYYYY.##################hhh##h.Y...Y.YYYY..
+670 ..YY....YYY.YYY.Y##################h~~###+YYYYYYYYYYY.
+674 ............Y..Y.h##~hhhhhhhhhhhh~~~~~~##+YYYYY...Y...
+678 ..Y.......++~~~~~###h~~hhhhhhh~h~~~~~~~##h~~~~~~+.....
+682 ..Y.......~########h~~~hhhhhh~~~~~~~~hh#########~.....
+686 .....YYY..+#####h~~~~~~hhhhhhhhhhhhhhhh#hhh#####~.....
+690 .......######hhh~~~~~~~hhhhhhhhhhhhhhhh~hhhhhh##~Y....
+694 .......#####hhhhhhh~hhhhhhhhhhhhh~~~~hhhhhhhhh###h.Y..
+698 .......+##h~hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh####h...
+702 .......###h~~~~hhhhhhhhhhhhhhhhhhhhhhhhhhhhh#h#######Y
+706 ..+~~~###h~~~~hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##~~~####.
+710 ..~####hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh~h###hhhh###.
+714 ..~##hhhhhhhhhhhhhhhhhhhhhhhhhhhhh####hhhhh###hhhh###Y
+718 ....###hhhhhhhhhhhhhhhh~hhhhhhhhh##hh##hhh####hhh####Y
+722 ....+##hhhhhhhhhhhhhhh~~hhhhhhhh###ss##h######hhh##~.Y
+726 ....~##hhhhh~~~hhhhhhhhhhh~~hhh##hYYs####~ssh##hh##.YY
+730 ...####hhhhhhhhhhhhhhhhhhhhhh###YYYYs##+sYssh##hh##...
+734 ..####~hhhhhhhh######h########+..YYYYYsYYYYYs######..Y
+738 ..##hhhhhhhhhhh#########~.sss.ssssY.YYYYYssssh#####..Y
+742 ..######hhhhhhhhhhhhh###+..sh#####ssYYYY~##########YYY
+746 ...h###hhhhhhhhhhhhhh##.sY+#######sYYYYY~########.....
+750 ....~###hhhhhhhhhhhh###..s.#+sssssYYYYYYYs...h###YY...
+754 ....~##hhhhhhh#####h###sssYYYs###sYYYYYYYhh#sh##hYYYYY
+758 YY..~##hhhhhh######h###sssYYYs###.YYYYYsY###sh##..YYYY
+762 ....~##hhhhh##~ssss####ssYYYYs###sYYYYYsY###sh##.....Y
+766 ...Y~####hhh##+YYYY####ssYYYYs###sYYYYYsY###sh##YYY.YY
+770 ..YY~hhh##hh##+YYYY~~##sYYYYYY###sYYYYYsY###s###...YYY
+774 ..Y.....##hh##+.YYYY+##.YYYYYYYYYYYYYYYYYsss.h##YYYYYY
+778 YY.Y...Y######+YYYYYY++YYYYYYYYYYYYYYYYYYss..h##..YYYY
+782 ........++######sYYYYYYYYYYYYYYYYYYYYYYYYYYssh##YYYYYY
+786 YY........##########hYYYYYYYYYYYY+YYYYYYYYYssh##..YYYY
+790 YY.Y.YY.YY..h########YYYYYYYYYYYs~~~~~~~YYYY.###YY.YYY
+794 YYYYYYYYYYYh############~YYYYYYYYssssYYYYs####YYYYYYYY
+798 YY.YYYYYY##hhhh########hYYYh################YYYYYYYYYY
+802 ..YY.YYYhhhhhhhhhhhhh###~YYYYYYY###hhhh#####YYYYYYYYYY
+806 ...Y##hh##########hhhhhh###YYYYYYh##hhhhh###YYYYYY.YYY
+810 ..YY#####hhhhhhhh####hhhh############hhh###hh##~YYYYYY
+1192 652 990001122233444556667788899000112223344455666778889900
+652 ...........Y..Y.....Y.Y..YYYYYYYYYYYYYYYYYYYYY...Y....
+656 ............YY...YY.YYYYYYYYYY.~####hYYYYYYYYYY..YYY.Y
+660 .Y..........Y.Y..h#######hh~...~#######..YYY..........
+664 ....YY...Y....YYY~##hh############hh###++..YY.....YY..
+668 ...........~~~~~~~##hh~hhhhhh#####hhhh###+.Y...YY.....
+672 ..YY.......##########hhh~~hhhhhhhhhhhh~###............
+676 .....+++Y~h###hh~hhhhhhhhhhhhhhhhhhh~~~h##~###h......Y
+680 Y...Y#########hhhhhhhhhhhhhhhhhhhhhhhhhhh######.......
+684 .....###hhh#h~~hhhhhhhhhhhhhhhhhhhhhhhhhh###h##...YY.Y
+688 ...Y.Y###hhhh~hhhhhhhhhhhhhhhhhhhhhhhhhhhh#hh##..YYYYY
+692 ......Y###hhhhhh~~hhh~~hhhhhhhhhhhhhhhhhhhh~h##..YY.YY
+696 ....++###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh###h~YYYY
+700 .~######hhhhhhhhhhhhhhhhhhhhhhhh~~~~~hhhhhhhh#####..YY
+704 .~##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##~.YY
+708 .~###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh####+.
+712 ...+###hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##~.
+716 ...~##hhhhhhhh~hhhhhhhhhhhhhhhhh~hhhhhhhhh##hhhhhh##~Y
+720 ..+##hhhhhhhh###hhhhhhh##hhhhhhhh####hhhhh##hhhhhh##~Y
+724 ..###hhhhhhhhh######hh##hhhhhhh###h##hhh#####hh#####+.
+728 ..##hhhhhhhhhhhhhh#hh##hhhhh####+YY##h##~.h##hh###~Y..
+732 .+#####hhhhhhhhhhhh##########hYYYY+####~ssh###h##hYYYY
+736 Y...###hhh#######hh###YYYYY+.YYYYY+hh~YYYY.h##h##hYYYY
+740 ....###hh##hssh##h###sYY~ssYYYYYYYYYYYYYYYY######h..YY
+744 ....####h##ss..s####...~####h.ssYYYYYYYY~#h####hh+YY..
+748 .YY...~####sYYYY####ssssssh####hYYYY+##########...YYY.
+752 .YYYYYh####sYYYYY###YYYYYYsssss.YYYYY++.YYh####YYYYYYY
+756 Y.Y...+~h##+YYYYY##hYYYY.sYsssssssssYYYYYs##+YY..YYYYY
+760 ...YY....###~s.YYYYYYYYs######sYssss#h~++h##Y.Y..YYYYY
+764 Y....++~~~######~YYYYYss~####hYYYYYs####.##h.....YYYYY
+768 ..~#############hYYYYYYssssssYYYYYYY.h~++##+YYY..YY.YY
+772 ###hhhhhh########hsYYsYYYYYYYYYYYYYYYYYYhYYYYYYYYYYYYY
+776 hhhhhhhhhhhhh#######YssYYYY~YYYsssYYYY+##YYYYYYYYYYYYY
+780 h########hhhhhhh###~###hsYYYY.....ssh###.YYYYYYYYYYYYY
+784 #hhhhhhhh####hhhhh##hYY~#################hYYYYYYYYYYY.
+788 hhhhhhhhhhhh###hhhh###########hhhh##hhhh##hYYYYYYYYYYY
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node /tmp/room-bald8-ascii.js /Users/rafaelduarteamaral/.codex/generated_images/01a21ec0-9188-7e42-9e62-6364ea5c5ec7/exec-c3d54ede-91ce-42fc-b99f-abf537d0058c.png | awk 'NR%47 < 30'" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 62ms:
+160 136 6667788899000112223344455666778889900011222334445566677
+136 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+140 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+144 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+148 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+152 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+156 YYYYYYYYYYYYYYYYYYYYYYYY..............YYYYYYYYYYYYYYYYY
+160 YYYYYYYYYYYYYYYYYYYYYYYY##############YYYYYYYYYYYYYYYYY
+164 YYYYYYYYYYYYYYYYYYYY..YY##############..s.YYYYYYYYYYYYY
+168 YYYYYYYYYYYYYYYYY.YY#####sYYYYYYYYYYYh###hYYYYYYYYYYYYY
+172 YYYYYYYYYYYYYYYYY########YYYYYYYYYYYY~#####hYYYYYYYYYYY
+176 YYYYYYYYYYYYYYYYY###.YYYYYYYYYYYYYYYYYYYY###.YYYYYYYYYY
+180 YYYYYYYYYYYYYYY##hhh.YYYYYYYYYYYYYYYYYYYY#####YYYYYYYYY
+184 YYYYYYYYYYYYYYY##sYYYYYYYYYYYYYYYYYYYYYYYY.~##YYYYYYYYY
+188 YYYYYYYYYYYYY+~##sYYYYYYYYYYYYYYYYYYYYYYYYY~##YYYYYYYYY
+192 YYYYYYYYYYYYs##ssYYYYYYYYYYYYYYYYYYYYYYYYYYYY##~YYYYYYY
+196 YYYYYYYYYYYY.##sYYYYYYYYYYYYYYYYYYYYYYYYYYYYY##~YYYYYYY
+200 YYYYYYYYYYYss##sYYYYYYYYYYYYYYYYYYYYYYYYYYYYY##~YYYYYYY
+204 YYYYYYYYYYY##ssYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY.##YYYYYY
+208 YYYYYYYYYYY##sYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYs##.YYYYY
+212 YYYYYYYYY.s##sYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYs##YYYYYY
+216 YYYYYYYYYYY##sYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYs##YYYYYY
+220 YYYYYYYYYYY##sYYYYYYYYYYYYYYYYYYYsYYYYYYYYYYYY.##.YYYYY
+224 YYYh###.YYY##sYYYYYYYYYYYYYYY.#######YYYYY#######.YYYYY
+228 YY.#####YYY##sYYYYYYYYYYYYYY#########YYYYY#######YYYYYY
+232 YY+#h.##hYY##sYYYYYYYYYYYYYs##.YYYYYYYYYYYYYY.h##YYYYYY
+236 YY+#.sY#h..##ssYYYYYYYYYYYYY.YYYYYYYYYYYYYYYssh#hYYYYYY
+240 ..~#ss.#hs.####......YYYYYYYYYYYYYYYYYYYYYYYY.##hYYYYYY
+244 h###sY##h...~########.YYYYYYYYYYsYYYYYYYYYsYY.##hYYYYYY
+316 ###~~~~~~~~~~~h####~##hh~YYYYYYY##hhh##~ssYYYYYYYYYYYYY
+640 132 444556667788899000112223344455666778889900011222334445566677
+132 YYYYYYYYYYs##.sY##+YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+136 YYYYYYYYY..#ssY~##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+140 YYYYYYYYYY##ssY##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+144 YYYYYY.YY##~sYh#s.YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+148 YYYY.h####hssY##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+152 Y.YYh#####+.Y##.YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+156 YYYY##YYs##~h#.YYYYYYYYYYYYYYY....YYYYYYYYYYYYYYYYYYYYYYYYYY
+160 YY.##~sYYYY###YYYYYYYYYYYYYY##############YYYYYYYYYYYYYYYYYY
+164 YYh##ssYYYYY##~YYYYYYYYYYYY.##############+Y.YYYYYYYYYYYYYYY
+168 Y~##sYYYYYYY~##YYYYYY.Y.h####ssssssssssss.####YYYYYYYYYYYYYY
+172 Y##hYYYYYYYYY##YYYYYY...h####sYYYYYYYYYYYs####.YYYYYYYYYYYYY
+176 .##YYYYYYYYYY##..YYYYY###s..sYYYYYYYYYYYYY....##sYYYYYYYYYYY
+180 .##YYYYYYYYY###....YY+###.YYYYYYYYYYYYYYYYYYY.##.YYYYYYYYYYY
+184 .##YYYYsYYYY##YY....##~.sYYYYYYYYYYYYYYYYYYYYY.Y##~YYYYYYYYY
+188 .##hYYshYYY+##YYYYY.##+YYYYYYYYYYYYYYYYYYYYYYYYY##~YYYYYYYYY
+192 Yh##.sY#YYs##h.YYY.~##+YYYYYYYYYYYYYYYYYYYYYYYYs##~YYYYYYYYY
+196 YY#####YYY###.....+##YYYYYYYYYYYYYYYYYYYYYYYYYYYsY##YYYYYYYY
+200 Y~#s~##YYs##+..YYY+##YYYYYYYYYYYYYYYYYYYYYYYYYYYYY##YYYYYYYY
+204 Y##h##+YYs##+YYYY~h##YYYYYYYYYYYYYYYYYYYYYYYYYYYYY##YYYYYYYY
+208 .h###+YYYs~##.YY.h##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYs##s.YYYYYY
+212 ..s##.YYYYs##+YY.h##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY+##YYYYYY
+216 ..Y##.YYYYY~#~sY.h##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY+##YYYYYY
+220 ssY##+YYYYY~##~.Yh##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY+##YYYYYY
+224 ##+###sYYYY~###+.h##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY+##YYYYYY
+228 ###h~##hssh##h#+.h##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY+##YYYYYY
+232 +h##s#######hh#+.h##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY+##YYYYYY
+236 hhh#s#hhhhhhh###sh##sYYYYYYYYYYYh#######YYYYY+#####~##YYYYYY
+240 ####hhhhhhhhh###hh###...sYYYYY.#########YYYYY+########YYYYYY
+312 .YYYYYYY....###hhhhhhhhhhh##hh####hhh~~~~~~~#####~YYYYYYYYYY
+316 YYYYYYYssss..~##hhhhhhhhhhh#hh##.#################...YYYYYYY
+1176 128 788899000112223344455666778889900011222334445566677888
+128 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+132 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+136 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+140 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+144 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+148 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+152 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+156 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY.YYYYYYYYYYYYYYYYYY
+160 YYYYYYYYYYYYYYYYYYYYYY###############.YYYYYYYYYYYYYYYY
+164 YYYYYYYYYYYYYYYYYYY..Y###############...YYYYYYYYYYYYYY
+168 YYYYYYYYYYYYYYYYYY#####sssssssssssss~####YYYYYYYYYYYYY
+172 YYYYYYYYYYYYYYYYYY#####sYYYYYYYYYYYY~####.YYYYYYYYYYYY
+176 YYYYYYYYYYYYYY.Y##.ssssYYYYYYYYYYYYYssssh##YYYYYYYYYYY
+180 YYYYYYYYYYYYYY++##.YYYYYYYYYYYYYYYYYYYYYh##++YYYYYYYYY
+184 YYYYYYYYYYYY.Y##ssYYYYYYYYYYYYYYYYYYYYYYsss##YYYYYYYYY
+188 YYYYYYYYYYYYYY##sYYYYYYYYYYYYYYYYYYYYYYYYYY##sYYYYYYYY
+192 YYYYYYYYYYYY####YYYYYYYYYYYYYYYYYYYYYYYYYYY##sYYYYYYYY
+196 YYYYYYYYYYYY##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYs.##YYYYYYY
+200 YYYYYYYYYY.Y##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY.##YYYYYYY
+204 YYYYYYYYYY~~##YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY.##YYYYYYY
+208 YYYYYYYYYY##hYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYsh#h.YYYYY
+212 YYYYYYYYYY##~YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY##+YYYYY
+216 YYYYYYYYYY##~YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY##+YYYYY
+220 YYYYYYYYYY##~YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY.##+YYYYY
+224 YYYYYYYYYY##~YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY.##+YYYYY
+228 YYYYYYYYYY##~YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY.##+YYYYY
+232 YYYYYYYYYY##hYYYYYYYYYYYYYYYYYYYsYYYYYYYY.YYY.##+YYYYY
+304 hhhhhh########hh#hhh###+YYYYYYY+hhhhhhYsh####hhhhhh##Y
+308 h#hhh##hYY######h#hhh##+.YYYYYYYYYYYYYss###hhhhhhh##hh
+312 #hhh##YYYY~hhh####hhh####h....ss.....s#####hhhhhhh####
+316 #hhh#~YYYYYsss~###h#hhh##############################+
+168 646 6778889900011222334445566677888990001122233444556667
+646 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+650 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+654 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+658 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+662 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+666 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY.YYYYYYYYYYYYYYYYYY
+670 YYYYYYYYYYYYYYYYYYYY.##############hYYYYYYYYYYYYYYYY
+674 YYYYYYYYYYYYYYYYYYY..###############Y.YYYYYYYYYYYYYY
+678 YYYYYYYYYYYYYYYYY#####..........YYY###h..YYYYYYYYYYY
+682 YYYYYYYYYYYYYYY.Y#####sYYYYYYYYYYYY####YYYYYYYYYYYYY
+686 YYYYYYYYYYYYYY.##h++..YYYYYYYYYYYYY++Yh##YYYYYYYYYYY
+690 YYYYYYYYYYYYY++##hYYYYYYYYYYYYYYYYYYYYh##Y.YYYYYYYYY
+694 YYYYYYYYYYYYY##..sYYYYYYYYYYYYYYYYYYYYs.Y#hYYYYYYYYY
+698 YYYYYYYYYYYYs##YYYYYYYYYYYYYYYYYYYYYYYYs+##YYYYYYYYY
+702 YYYYYYYYYYs####YYYYYYYYYYYYYYYYYYYYYYYYs.##hYYYYYYYY
+706 YYYYYYYYYY.##YYYYYYYYYYYYYYYYYYYYYYYYYYYY.##YYYYYYYY
+710 YYYYYYYYYY.##YYYYYYYYYYYYYYYYYYYYYYYYYYYYs##YYYYYYYY
+714 YYYYYYYYY~~##YYYYYYYYYYYYYYYYYYYYYYYYYYYYY##+Y.YYYYY
+718 YYYYYYYYY##sYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY+##YYYYYY
+722 YYYYYYYYY##sYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY+##YYYYYY
+726 YYYYYYYYY##sYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY+##YYYYYY
+730 YYYYYYYYY##sYYYYYYYYYYYYYYYY.ss.s.YYYYY.ss.~##YYYYYY
+734 YYYYYYYYY##sYYYYYYYYYYYYYY+#######+YYYY#######YYYYYY
+738 YYYYYYYYY##sYYYYYYYYYYYYYs########+YYYY#######YYYYYY
+742 YYYYYYYYY##sYYYYYYYYYYYYYs#.sssYYYYYYYYYYss###YYYYYY
+814 #+~#####.~#######h######YYYYYYYYssssYYYY~###sYYYYYYY
+818 ######h####hhhh####h#####~.s.sss.ssssYYY###s.YYYYYYY
+822 #######Y~###hhhhhh#h##Y~~#################Y.YYYYYYYY
+826 ~~ssY##~YYh##hhhhh#hh#YYY###############~.YYYYYYYY.s
+676 650 788899000112223344455666778889900011222334445566677888
+650 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+654 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+658 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+662 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+666 YYYYYYYYYYYYYYYYYYYYYYYYYY.YYYYY.YYYYYYYYYYYYYYYYYYYYY
+670 YYYYYYYYYYYYYYYYYYYY.s##############..YYYYYYYYYYYYYYYY
+674 YYYYYYYYYYYYYYYYYYYYYs##############.YYYYYYYYYYYYYYYYY
+678 YYYYYYYYYYYYYYY..s#####.s..sssssssss####sYYYYYYYYYYYYY
+682 YYYYYYYYYYYYYYYss.####hsYYYYYYYYYYYs####sYYYYYYYYYYYYY
+686 YYYYYYYYYYYYYYY###sYYssYYYYYYYYYYYYYYYYY##YYYYYYYYYYYY
+690 YYYYYYYYYYY..hh###sYYYYYYYYYYYYYYYYYYYYY##h~YYYYYYYYYY
+694 YYYYYYYYYYYY.##+YYYYYYYYYYYYYYYYYYYYYYYYYs##YYYYYYYYYY
+698 YYYYYYYYYYYY+##+YYYYYYYYYYYYYYYYYYYYYYYYYY##.YYYYYYYYY
+702 YYYYYYYYYY.##+sYYYYYYYYYYYYYYYYYYYYYYYYYYYY###YYYYYYYY
+706 YYYYYYYYY..##+sYYYYYYYYYYYYYYYYYYYYYYYYYYYY###YYYYYYYY
+710 YYYYYYYYYYY##+YYYYYYYYYYYYYYYYYYYYYYYYYYYYYh#hYYYYYYYY
+714 YYYYYYYYY##hYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYss##YYYYYYY
+718 YYYYYYYY.##hYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYs##.YYYYYY
+722 YYYYYYYYY##hYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY.##.YYYYYY
+726 YYYYYYYYY##hYYYYYYYYYYYYYYY~~~~~~.YYYYYY~~~~~##.YYYYYY
+730 YYYYYYYYY##hYYYYYYYYYYYYY.#######+YYYYY.#######.YYYYYY
+734 YYYYYYYYY##hYYYYYYYYYYYYY########+YYYYYY###h###.YYYYYY
+738 YYYYYYYYY##hYYYYYYYYYYYYs#YssYYYYYYYYYYYYYYYs##.YYYYYY
+742 YYYYYYYYY##hYYYYYYYYYYYYYsY.~~~~~+YYYYYYs++++##.YYYYYY
+746 YYYYYYYY.##########.YYYYYYY~#####~YYYYYY.######.YYYYYY
+652 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+656 YYYYYYYYYYYYYYYYYYYYYYYY.YYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+660 YYYYYYYYYYYYYYYYYYYYYYYY....YYYY.YYYYYYYYYYYYYYYYYYYYY
+664 YYYYYYYYYYYYY.YYYYY.##############YYYYYYYYYYYYYYYYYYYY
+668 YYYYYYYYYYY.YYY.YYY.##############YY.YYYYYYYYYYYYYYYYY
+672 YYYYYYYYYYYYY...#####sYYYYYYssssYh###hYYYYYYYYYYYYYYYY
+676 YYYYYYYYYY.Y....#####YYYYYYYYYYYYh###hYYYYYYYYYYYYYYYY
+680 YYYYYYYYYYY.YY##hsYYYYYYYYYYYYYYYYss.###YYYYYYYYYYYYYY
+684 YYYYYYYYYYY.Y.##hYYYYYYYYYYYYYYYYYYYY###YYYYYYYYYYYYYY
+688 YYYYYYYYYYY.##...YYYYYYYYYYYYYYYYYYYYsYs##YYYYYYYYYYYY
+692 YYYYYYYYYY.s##sYYYYYYYYYYYYYYYYYYYYYYYYY##YYYYYYYYYYYY
+696 YYYYYYYYYY.s##sYYYYYYYYYYYYYYYYYYYYYYYYY##sYYYYYYYYYYY
+700 YYYYYYYYYY+~##YYYYYYYYYYYYYYYYYYYYYYYYYY..##YYYYYYYYYY
+704 YYYYYYYYYY##.YYYYYYYYYYYYYYYYYYYYYYYYYYYYY##sYYYYYYYYY
+708 YYYYYYYYYY##sYYYYYYYYYYYYYYYYYYYYYYYYYYYYY##YYYYYYYYYY
+712 YYYYYYYYYY##sYYYYYYYYYYYYYYYYYYYYYYYYYYYYY##+.YYYYYYYY
+716 YYYYYYYYYY##.YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY~##YYYYYYYY
+720 YYYYYYYYYY##.YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY~##YYYYYYYY
+724 YYYYYYYYYY##.YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY~##YYYYYYYY
+728 YYYYY..YYY##sssYYYYYYYYYYYYYYYYYYYYYYYYYYYY~##YYYYYYYY
+732 YYYYYYYYYY#####sYYYYYYYYYYYYYYYYYYYYYYYYYYY~##YYYYYYYY
+736 YYYYYYYY.~#######YYYYYYYYYYYYYYYYYYYYYYYYYY~##YYYYYYYY
+740 YYYYYY..###.sss##++YYYYhh+YYYYYYYYYYYYYYYYY~##YYYYYYYY
+744 YYYYYY..###.YYYY###sYYY#####~.ssYYYYYYYY+~h###YYYYYYYY
+748 YYYYYYYY###YYYYY~##sYYYsss~####+YYYYY#########YYYYYYYY
+752 YYYYYY.Y###YYYYss##YYYYYYYYYYYYYYYYYY~~~YY+#hYYYYYYYYY
+756 YYYYYYYY###hYYYss##YYYYYssYYYYYYYYYYssYYYY##sYYYYYYYYY
+760 YYYYYYYYY###~YYYYYYYYYYs######YYYYYY##YY#~##YYYYYYYYYY
+764 YYYYYYY....#####YYYYYYYY+h###hYYYYYs#####h#+YYYYYYYYYY
+768 YYYYYY..~#######+sYYYYYYYYsssYYYYYYYsh#Y.##..YYYYYYYYY
+
+hook: PostToolUse
+hook: PostToolUse Completed

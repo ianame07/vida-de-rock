@@ -1,0 +1,88 @@
+"""Monta as versões carecas dos quadros do quarto a partir das folhas do Codex.
+
+Para cada célula de tools/room-hair/src/{m,f}_baldN.png, devolve ao quadro original só os pixels
+da área do cabelo (região 2 do .map.png, um pouco dilatada). Grava, ao lado de cada arquivo:
+- <nome>.bald.png      quadro/folha sem cabelo;
+- <nome>.bald.map.png  mapa de regiões com a antiga área do cabelo reclassificada (pele ou nada).
+
+Uso: python3 tools/room-hair/assemble-bald.py
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / 'apps/web/public/assets'
+SRC = Path(__file__).resolve().parent / 'src'
+HAIR, SKIN, NONE = 2, 1, 0
+
+
+def is_skin(rgb):
+    r, g, b = (rgb[..., i].astype(int) for i in range(3))
+    return (r >= 150) & (r > g) & (g > b) & (r - b >= 50) & (r - g >= 25) & (r - g <= 110)
+
+
+def green(rgb):
+    return (rgb[..., 1].astype(int) > rgb[..., 0] + 60) & (rgb[..., 1].astype(int) > rgb[..., 2] + 60)
+
+
+def best_shift(new, old, mask):
+    best, arg = None, (0, 0)
+    for dy in range(-3, 4):
+        for dx in range(-3, 4):
+            s = np.roll(np.roll(new, dy, 0), dx, 1)
+            score = np.abs(s.astype(int) - old.astype(int))[mask].sum()
+            if best is None or score < best:
+                best, arg = score, (dy, dx)
+    return arg
+
+
+def main():
+    meta = json.loads((SRC / 'frames.json').read_text())
+    images, maps = {}, {}
+    for s in 'mf':
+        for sheet in meta[s]:
+            gen = SRC / f"{sheet['name']}.png"
+            if not gen.exists():
+                print('faltando', gen.name)
+                continue
+            out = np.asarray(Image.open(gen).convert('RGB'))
+            for i, cell in enumerate(sheet['cells']):
+                path, c = cell['file'], cell['cell']
+                if path not in images:
+                    images[path] = np.asarray(Image.open(ASSETS / path).convert('RGBA')).copy()
+                    maps[path] = np.asarray(Image.open(ASSETS / path.replace('.png', '.map.png'))).copy()
+                img, mp = images[path], maps[path]
+                sub = out[(i // 3) * 512:(i // 3 + 1) * 512, (i % 3) * 512:(i % 3 + 1) * 512]
+                x0, y0, size = cell['crop']
+                X = c * 512 + x0
+                if cell['zoom'] == 2:
+                    sub = np.asarray(Image.fromarray(sub).resize((size, size), Image.NEAREST))
+                orig = img[y0:y0 + size, X:X + size]
+                omap = mp[y0:y0 + size, X:X + size]
+                hair = omap == HAIR
+                area = ndi.binary_dilation(hair, iterations=3 if cell['zoom'] == 1 else 2)
+                dy, dx = best_shift(sub, orig[..., :3], ~area & (orig[..., 3] > 0))
+                sub = np.roll(np.roll(sub, dy, 0), dx, 1)
+                patch = orig.copy()
+                patch[area, :3] = sub[area]
+                if cell['zoom'] == 1:  # quadro do personagem sobre fundo transparente
+                    patch[area, 3] = np.where(green(sub[area]), 0, 255)
+                    patch[area & (patch[..., 3] == 0)] = 0
+                newmap = omap.copy()
+                newmap[area & (omap == HAIR)] = NONE
+                newmap[area & is_skin(patch[..., :3]) & (patch[..., 3] > 0)] = SKIN
+                img[y0:y0 + size, X:X + size] = patch
+                mp[y0:y0 + size, X:X + size] = newmap
+    for path, img in images.items():
+        base = ASSETS / path
+        Image.fromarray(img, 'RGBA').save(base.with_suffix('.bald.png'))
+        Image.fromarray(maps[path]).save(base.with_suffix('.bald.map.png'))
+        print('ok', path)
+
+
+if __name__ == '__main__':
+    main()
