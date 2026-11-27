@@ -28,4 +28,10 @@ export const INSTRUMENT_ART = {
   region: [568, 372, 384, 384],
   /** Recorte do quadro usado como miniatura no criador: [x, y, largura, altura] em pixels da folha. */
   thumb: [35, 90, 310, 282],
+  keyboard: {
+    sprite: 'room/teclado.png',
+    /** Instrumento no cenário e recorte correspondente na folha, incluindo os pés do suporte. */
+    box: [622, 597, 168, 126],
+    thumb: [43, 255, 282, 256],
+  },
 } as const;

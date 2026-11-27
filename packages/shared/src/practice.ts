@@ -16,8 +16,7 @@ export const ORB_COLORS: Record<OrbKind, { color: string; light: string }> = {
 export const PRACTICE = {
   /** Posição X em que o personagem fica para tocar, ao lado do instrumento. */
   entryX: 700,
-  /** Quadros do ciclo de tocar e tempo de cada um. */
-  frames: 5,
+  /** Tempo por quadro. O número de quadros vem da largura de cada folha. */
   frameTime: 0.17,
   /** Intervalo entre orbes, em segundos (mín., máx.) — a validar. */
   spawnInterval: [0.9, 1.9],

@@ -91,8 +91,9 @@ export const roomScene: Scene = (root, game) => {
   const objects: readonly RoomObject[] = ROOM.objects.map((obj) => obj.id !== 'guitarra' ? obj : {
     ...obj,
     name: instrumentLabel(instrument),
-    // Bateria e teclado são mais largos que a guitarra.
-    box: instrument === 'bateria' || instrument === 'teclado' ? [600, 440, 225, 225] : obj.box,
+    x: instrument === 'teclado' ? PRACTICE.entryX : obj.x,
+    box: instrument === 'teclado' ? INSTRUMENT_ART.keyboard.box
+      : instrument === 'bateria' ? [600, 440, 225, 225] : obj.box,
   });
   const events = new AbortController();
   const { signal } = events;
@@ -106,6 +107,7 @@ export const roomScene: Scene = (root, game) => {
   let bedSheet: CanvasImageSource | null = null;
   let lampSheet: CanvasImageSource | null = null;
   let instrumentSheet: HTMLImageElement | null = null;
+  let keyboardFront: HTMLImageElement | null = null;
   let last = 0;
   let menuOpen = false;
   let raf = 0;
@@ -124,7 +126,7 @@ export const roomScene: Scene = (root, game) => {
   let practice: Practice | null = null;
   let practiceTick = 0;
   let practiceSaved = 0;
-  let playSheet: CanvasImageSource | null = null;
+  let playSheet: HTMLImageElement | HTMLCanvasElement | null = null;
   let ampLed: AmpLed | null = null;
   let practiceStart = 0;
   let lightOn = true;
@@ -238,7 +240,8 @@ export const roomScene: Scene = (root, game) => {
       }
       if (obj.id === 'guitarra') {
         stopButton.style.setProperty('--object-x', objectX);
-        stopButton.style.setProperty('--object-y', `${(obj.box[1] - 70 - camY) * scale}px`);
+        const stopY = Math.min(obj.box[1] - 70, ROOM.spriteTop);
+        stopButton.style.setProperty('--object-y', `${(stopY - camY) * scale}px`);
       }
     }
   }
@@ -480,7 +483,8 @@ export const roomScene: Scene = (root, game) => {
     } else if (practice && playSheet) {
       // Quadro do personagem tocando, desenhado por cima do instrumento do quarto.
       const { cell, region } = INSTRUMENT_ART;
-      const frame = Math.floor(t / 1000 / PRACTICE.frameTime) % PRACTICE.frames;
+      const elapsed = Math.max(0, t - practiceStart) / 1000;
+      const frame = Math.floor(elapsed / PRACTICE.frameTime) % (playSheet.width / cell);
       ctx.drawImage(playSheet, frame * cell, 0, cell, cell, region[0], region[1], region[2], region[3]);
     } else {
       ctx.save();
@@ -500,6 +504,7 @@ export const roomScene: Scene = (root, game) => {
         ctx.scale(dir, 1);
         ctx.drawImage(frame, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
         ctx.restore();
+        if (keyboardFront) ctx.drawImage(keyboardFront, ...INSTRUMENT_ART.keyboard.box);
       }
     }
     drawRoomLighting(ctx, lampTime === undefined ? Number(lightOn) : lampBrightness(lampTime, lightOn));
@@ -560,8 +565,8 @@ export const roomScene: Scene = (root, game) => {
   resize();
   Promise.all([loadImage(ROOM.background), loadFrames(look.sex, palette),
     loadRecolored(ROOM.bedAnimation.sheet[set], look.sex, palette), loadRecolored(ROOM.lampAnimation.sheet[set], look.sex, palette),
-    loadImage(INSTRUMENT_ART.sheet), loadEquippedAvatar(look)])
-    .then(([image, loaded, sheet, lamp, instruments]) => {
+    loadImage(INSTRUMENT_ART.sheet), instrument === 'teclado' ? loadImage(INSTRUMENT_ART.keyboard.sprite) : null, loadEquippedAvatar(look)])
+    .then(([image, loaded, sheet, lamp, instruments, keyboard]) => {
       if (signal.aborted) return;
       bg = image;
       frames = loaded;
@@ -569,6 +574,7 @@ export const roomScene: Scene = (root, game) => {
       bedSheet = sheet;
       lampSheet = lamp;
       instrumentSheet = instruments;
+      keyboardFront = keyboard;
       rig = createAvatarRig(look);
       refreshHud();
     })

@@ -5,6 +5,7 @@ import { PNG } from 'pngjs';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildKeyboard } from './build-keyboard.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const assets = join(root, 'apps/web/public/assets');
@@ -727,7 +728,10 @@ for (const [set, sex] of [['m', 'm'], ['f', 'f']]) {
   buildSheet(`bed_sleep_${set}`, sex, 1008, 372, false);
   buildPlaySheet(`lamp_switch_${set}`, sex, -1, [1216, 372]);
   ['guitarra', 'violao', 'baixo', 'bateria', 'teclado', 'vocal'].forEach((name, index) => {
+    if (name === 'teclado') return; // As camadas do teclado já têm rótulos exatos.
     if (existsSync(join(assets, `room/play_${set}_${name}.png`))) buildPlaySheet(`play_${set}_${name}`, sex, index);
   });
 }
+buildKeyboard(true, debugDir ? writeDebug : undefined);
+count += 2;
 console.log(`${count} mapas gerados`);

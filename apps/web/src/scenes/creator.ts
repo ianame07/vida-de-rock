@@ -174,7 +174,8 @@ export const creatorScene: Scene = (root, game) => {
       });
       const canvas = h('canvas', { width: 66, height: 60 });
       if (instrumentSheet) {
-        const { cell, thumb } = INSTRUMENT_ART;
+        const { cell } = INSTRUMENT_ART;
+        const thumb = id === 'teclado' ? INSTRUMENT_ART.keyboard.thumb : INSTRUMENT_ART.thumb;
         ctx2d(canvas).drawImage(instrumentSheet, index * cell + thumb[0], thumb[1], thumb[2], thumb[3], 0, 0, 66, 60);
       }
       b.append(canvas, label);

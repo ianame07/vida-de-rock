@@ -48,10 +48,11 @@ export function lookPalette(look: CharacterLook): Palette {
 
 export const isOriginal = (palette: Palette): boolean => palette.every((color) => color === null);
 
-const cache = new Map<string, Promise<CanvasImageSource>>();
+type RecoloredImage = HTMLImageElement | HTMLCanvasElement;
+const cache = new Map<string, Promise<RecoloredImage>>();
 
 /** Carrega uma imagem do personagem já recolorida. Sem alterações de cor, devolve a própria imagem. */
-export function loadRecolored(path: string, sex: Sex, palette: Palette): Promise<CanvasImageSource> {
+export function loadRecolored(path: string, sex: Sex, palette: Palette): Promise<RecoloredImage> {
   if (isOriginal(palette)) return loadImage(path);
   const key = `${path}|${sex}|${palette.map((c) => (c ? c.join(',') : '-')).join('|')}`;
   let result = cache.get(key);
