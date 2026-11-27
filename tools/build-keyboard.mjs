@@ -1,18 +1,10 @@
 // Monta a estação de teclado e a animação a partir do mesmo instrumento e do idle do quarto.
 // Uso: node tools/build-keyboard.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
-
-const assets = new URL('../apps/web/public/assets/', import.meta.url);
-const read = (name) => PNG.sync.read(readFileSync(new URL(name, assets)));
-const save = (name, image, colorType = 2) => writeFileSync(new URL(name, assets), PNG.sync.write(image, { colorType, deflateStrategy: 0 }));
-const cell = 512;
-const blank = (width, height) => new PNG({ width, height });
-const offset = (image, x, y) => (y * image.width + x) * 4;
+import { avatar, blank, cell, offset, originalVocal, practiceBackdrop, read, save } from './practice-art.mjs';
 
 // A região de 512 px representa 384 px do quarto. Os pés do idle continuam em (700, 720).
-const avatar = { x: (700 - 128 - 568) / .75, y: (480 - 372) / .75, size: 256 / .75 };
 const keyboard = { x: 72, y: 300, zoom: 2 };
 
 // Cada par escolhe a posição lateral da mão e a altura dos dedos acima da tecla, em pixels
@@ -21,19 +13,6 @@ const phrase = [
   [[64, 0], [87, 2]], [[64, 1], [87, 0]], [[66, 3], [87, 1]], [[69, 0], [89, 3]],
   [[69, 1], [91, 0]], [[67, 3], [91, 1]], [[64, 0], [89, 3]], [[64, 2], [87, 0]],
 ];
-
-function backdrop(atlas) {
-  const image = blank(cell, cell);
-  PNG.bitblt(atlas, image, 0, 0, cell, cell, 0, 0);
-  // A célula do microfone mostra a parede e o piso atrás da guitarra. Na pequena faixa
-  // onde os dois pedestais se cruzam, usa a madeira da mesma tábua, à direita do microfone.
-  for (let y = 96; y < 384; y++) for (let x = 203; x < 307; x++) {
-    const sx = x < 240 ? x + 42 : x;
-    const source = offset(atlas, 5 * cell + sx, y);
-    atlas.data.copy(image.data, offset(image, x, y), source, source + 4);
-  }
-  return image;
-}
 
 function stampKeyboard(frame, labels, sprite) {
   for (let y = 0; y < sprite.height * keyboard.zoom; y++) for (let x = 0; x < sprite.width * keyboard.zoom; x++) {
@@ -146,7 +125,7 @@ function stampArms(frame, labels, layer) {
 
 export function buildKeyboard(mapsOnly = false, debugMap) {
   const atlas = read('room/instruments.png'), sprite = read('room/teclado.png');
-  const room = backdrop(atlas);
+  const room = practiceBackdrop(atlas, originalVocal());
   if (!mapsOnly) {
     const rest = blank(cell, cell);
     room.data.copy(rest.data);

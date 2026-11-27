@@ -1,5 +1,5 @@
 import {
-  CATEGORY_DEFS, DEFAULT_INSTRUMENT, HAIR_COLORS, INSTRUMENTS, INSTRUMENT_ART, NAME_MAX_LENGTH, PARTS, PART_CATEGORIES, QUICK_LOOKS, SKINS, baseLook, classicLook, toCharacterConfig,
+  CATEGORY_DEFS, DEFAULT_INSTRUMENT, HAIR_COLORS, INSTRUMENTS, INSTRUMENT_ART, NAME_MAX_LENGTH, PARTS, PART_CATEGORIES, QUICK_LOOKS, SKINS, baseLook, classicLook, instrumentStation, toCharacterConfig,
   type Category, type CharacterLook, type InstrumentId, type Option, type Sex, type Swatch,
 } from '@vida-musical/shared';
 import { LAYER_SIZE, avatarSprite, drawAvatar, hasClassicBody, hasClassicHead, loadAvatarLayers } from '../avatar/compose';
@@ -175,7 +175,7 @@ export const creatorScene: Scene = (root, game) => {
       const canvas = h('canvas', { width: 66, height: 60 });
       if (instrumentSheet) {
         const { cell } = INSTRUMENT_ART;
-        const thumb = id === 'teclado' ? INSTRUMENT_ART.keyboard.thumb : INSTRUMENT_ART.thumb;
+        const thumb = instrumentStation(id)?.thumb ?? INSTRUMENT_ART.thumb;
         ctx2d(canvas).drawImage(instrumentSheet, index * cell + thumb[0], thumb[1], thumb[2], thumb[3], 0, 0, 66, 60);
       }
       b.append(canvas, label);

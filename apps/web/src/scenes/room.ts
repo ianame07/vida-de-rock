@@ -1,5 +1,5 @@
 import {
-  ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, instrumentLabel, practiceSheet,
+  ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, instrumentLabel, instrumentStation, practiceSheet,
   type AnimationName, type RoomObject, type RoomObjectId, type Sex,
 } from '@vida-musical/shared';
 import { loadEquippedAvatar } from '../avatar/compose';
@@ -88,12 +88,12 @@ export const roomScene: Scene = (root, game) => {
   // O instrumento inicial do personagem ocupa o lugar da guitarra no quarto.
   const instrument = saved?.instrumento ?? DEFAULT_INSTRUMENT;
   const instrumentFrame = instrumentIndex(instrument);
+  const station = instrumentStation(instrument);
   const objects: readonly RoomObject[] = ROOM.objects.map((obj) => obj.id !== 'guitarra' ? obj : {
     ...obj,
     name: instrumentLabel(instrument),
-    x: instrument === 'teclado' ? PRACTICE.entryX : obj.x,
-    box: instrument === 'teclado' ? INSTRUMENT_ART.keyboard.box
-      : instrument === 'bateria' ? [600, 440, 225, 225] : obj.box,
+    x: station ? PRACTICE.entryX : obj.x,
+    box: station?.box ?? (instrument === 'bateria' ? [600, 440, 225, 225] : obj.box),
   });
   const events = new AbortController();
   const { signal } = events;

@@ -34,4 +34,12 @@ export const INSTRUMENT_ART = {
     box: [622, 597, 168, 126],
     thumb: [43, 255, 282, 256],
   },
+  vocal: {
+    box: [715, 546, 65, 172],
+    thumb: [13, 185, 310, 282],
+  },
 } as const;
+
+/** Estações alinhadas à pose do personagem, com recorte e área de interação próprios. */
+export const instrumentStation = (id: InstrumentId) => id === 'teclado' ? INSTRUMENT_ART.keyboard
+  : id === 'vocal' ? INSTRUMENT_ART.vocal : undefined;
