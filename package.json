@@ -1,0 +1,21 @@
+{
+  "name": "vida-musical",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @vida-musical/web",
+    "build": "npm run build -w @vida-musical/web",
+    "preview": "npm run preview -w @vida-musical/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "assets:extract": "node tools/extract-prototype-assets.mjs",
+    "art:maps": "node tools/build-color-maps.mjs",
+    "art:colors": "node tools/build-piece-colors.mjs"
+  },
+  "devDependencies": {
+    "pngjs": "^7.0.0"
+  }
+}

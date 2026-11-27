@@ -1,0 +1,10 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as f_bed_sheet_v2.png. Do not modify any other file. Composite the generated character/bedding over the original template so the background stays pixel-identical in every cell.
+
+Attached images:
+1. f_template_empty.png — 1536x1024 sprite-sheet template: a 3x2 grid of six 512x512 cells, every cell showing the exact same pixel-art bedroom view.
+2. bed_sheet_v2.png — an already approved animation sheet with the same layout, drawn with a MALE character. It defines the six poses, the timing and how the bedding/props change, cell by cell.
+3. f_sheet.png — the FEMALE character design (shoulder-length wavy dark brown hair, beige/tan jacket with rolled sleeves over a white t-shirt, blue jeans, white sneakers).
+
+Task: redraw the approved sheet with the FEMALE character instead of the male one. For each of the six cells, copy the pose, position, scale and bedding/prop state from the same cell of bed_sheet_v2.png, but draw the female character from f_sheet.png (her hair, face, jacket, proportions and palette). Keep her design consistent across all six cells. Complete limbs always fully drawn.
+
+Style: identical to the sources — chunky retro pixel art, flat colors, dark outlines, no gradients, no blur, no text, no labels, no borders or gaps between cells. Output size 1536x1024.

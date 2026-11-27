@@ -1,0 +1,16 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as lamp_sheet_v1.png. Do not modify any other file. Composite the generated character over the original template so the background (wall, floor, bed foot, nightstand, lamp) stays pixel-identical in every cell.
+
+Attached images:
+1. lamp_template.png — 1536x1024 sprite-sheet template: a 3x2 grid of six 512x512 cells, each showing the exact same pixel-art bedroom view with a nightstand and a table lamp on the right. Cell 1 (top-left) already contains the character standing next to the nightstand, facing right.
+2. m_sheet.png — reference of the same character (messy dark brown hair, dark hooded jacket open over a white t-shirt, blue jeans, white sneakers).
+
+Task: edit lamp_template.png into a frame-by-frame animation sheet of the character reaching out and switching the table lamp. The character's feet stay planted in exactly the same place as in cell 1 in every cell; same character scale, same design, same palette. Only the character's pose changes (complete arm with sleeve and hand always fully drawn). The lamp itself does not move. Reading order left to right, top row then bottom row:
+
+Cell 1: unchanged — standing, facing right, arms down.
+Cell 2: anticipation — he looks at the lamp, shoulder nearest the lamp rises, forearm starting to lift, elbow bent.
+Cell 3: arm half raised toward the lamp, elbow bent, hand at chest height, slight lean of the torso toward the lamp.
+Cell 4: arm fully extended toward the lamp, hand right under the lampshade touching the lamp's neck/switch, torso leaning forward a little.
+Cell 5: the click — same as cell 4 but the hand pushed slightly further / fingers pinching the switch, head tilted a bit down toward the lamp.
+Cell 6: arm coming back, half lowered, elbow bent, torso straightening, still looking at the lamp.
+
+Style: identical to the source — chunky retro pixel art, flat colors, dark outlines, no gradients, no blur, no text, no labels, no borders or gaps between cells. Output size 1536x1024.

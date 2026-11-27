@@ -1,0 +1,17 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as bed_sheet_v2.png. Do not modify any other file. Like last time, composite the generated character/bedding over the original template so the background stays pixel-identical.
+
+Attached images:
+1. template_empty.png — 1536x1024 template: a 3x2 grid of six 512x512 cells, each showing the exact same empty pixel-art bed view.
+2. bed_sheet_v1.png — the six KEY frames already approved of the character going to bed (reading order left to right, top row then bottom row: K1 standing, K2 pulling the blanket back, K3 sitting on the edge, K4 swinging legs up and leaning back, K5 lying down pulling the blanket up, K6 asleep covered).
+3. m_sheet.png — character design reference.
+
+Task: fill template_empty.png with six IN-BETWEEN frames for that same animation, same character design, same scale, same pixel-art style, same bed position, same camera. Background identical in every cell. Reading order left to right, top row then bottom row:
+
+Cell 1 (between K1 and K2): character has taken a step toward the bed and is bending forward, arm reaching out, hand just about to grab the top edge of the still-flat green blanket.
+Cell 2 (between K2 and K3): blanket already folded back like in K2/K3; character has turned and is lowering himself to sit, knees bent, hips halfway down to the mattress, one hand on the mattress.
+Cell 3 (between K3 and K4): character sitting on the mattress, leaning back on one arm, lifting the first leg up onto the bed while the other foot is still near the floor.
+Cell 4 (between K4 and K5): character lying on his back with head reaching the pillow, both legs already under the folded blanket, one arm reaching down to grab the blanket edge.
+Cell 5 (between K5 and K6): character lying on his back, eyes half closed, blanket pulled up to his belly/chest, arm tucking in under the blanket.
+Cell 6 (breathing variant of K6): same as K6 asleep with eyes closed, but the blanket bump over his chest is raised a few pixels higher (inhale), everything else identical to K6.
+
+Style: identical to bed_sheet_v1.png — chunky retro pixel art, flat colors, dark outlines, no gradients, no blur, no text, no labels, no borders or gaps between cells. Output size 1536x1024.

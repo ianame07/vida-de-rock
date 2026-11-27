@@ -1,0 +1,12 @@
+Use your image generation tool (image editing with the attached image as input) to produce ONE image, then save it in the current directory as f_base_sheet.png. Do not modify any other file.
+
+Attached: f_tpl_base.png — a 1536x1024 sprite-sheet template, a 3x2 grid of six 512x512 cells on a flat pure green (#00FF00) background. Cell 1 (top-left) contains our game's FEMALE character (shoulder-length wavy dark brown hair, beige jacket over white t-shirt, blue jeans, sneakers), standing in a 3/4 view facing right. Keep cell 1 unchanged.
+
+This is for a character creator with separate clothing layers, so every cell must show the SAME body: identical pose, position inside the cell, scale, proportions, head shape, face and feet placement as cell 1. Only what is described below changes.
+
+- Cell 2 (top-middle): the same character with NO hair at all (smooth bald head, same skin tone, ears visible), wearing only a plain dark grey sports bra and plain dark grey briefs, barefoot. Same face (eyes, eyebrows, mouth) as cell 1. Arms and legs fully drawn with skin.
+- Cell 3 (top-right): exactly cell 2 but with the original hair from cell 1 back on the head.
+- Cell 4 (bottom-left): exactly cell 2 (bald) but wearing a plain light beige tank top and plain light beige shorts, still barefoot.
+- Cells 5 and 6 (bottom-middle, bottom-right): leave empty, flat pure green.
+
+Style: identical to cell 1 — chunky retro pixel art, flat colors, dark outlines, no gradients, no blur, no text, no labels, no shadows on the ground, no borders between cells. Background stays flat pure green #00FF00 everywhere. Output size 1536x1024.

@@ -1,0 +1,14 @@
+Use your image generation tool (image editing with the attached image as input) to produce ONE image, then save it in the current directory as inst_sheet_v1.png. Do not modify any other file.
+
+Attached image: inst_template.png — a 1536x1024 sheet: a 3x2 grid of six identical 512x512 cells. Each cell shows the same pixel-art bedroom view: a red electric guitar on a black floor stand in the middle, a black guitar amplifier on its right, a wooden bookshelf edge on the far left, beige wall, wooden baseboard and wood plank floor.
+
+Task: make a sheet of the six starting instruments of a music-career game. In each cell, keep the room EXACTLY as it is (wall, baseboard, floor, bookshelf edge and the amplifier must stay pixel-identical, same camera, nothing shifted) and only swap the red electric guitar for a different instrument standing at the same spot on the floor, drawn in exactly the same art style as the original guitar and amp: chunky retro pixel art, flat colors with 2-3 shades, thick dark outlines, same pixel size, same lighting, similar scale relative to the amp. Where the guitar is removed, reconstruct the wall, baseboard and floor behind it seamlessly. Reading order left to right, top row then bottom row:
+
+Cell 1: unchanged — the original red electric guitar on its stand.
+Cell 2: an acoustic guitar (violão) with natural light wood body, round sound hole, dark neck, on the same kind of black floor stand.
+Cell 3: an electric bass guitar: longer neck than the guitar, 4 tuning pegs, sunburst/dark blue body, on the same kind of black floor stand.
+Cell 4: a compact drum kit standing on the floor to the left of the amplifier: bass drum facing the viewer, snare, one tom, hi-hat and one crash cymbal, red drum shells matching the guitar's red, chrome hardware. It may be wider than the guitar but must not cover the amplifier or the bookshelf.
+Cell 5: an electronic keyboard/synth on a black X-shaped stand, seen from the side-front like the other furniture, black body with white and black keys visible, about waist height.
+Cell 6: a vocal microphone on a tall black straight mic stand with round base, silver mic head, with a thin cable going down to the floor.
+
+No text, no labels, no borders or gaps between cells, no gradients, no blur. Output size 1536x1024.

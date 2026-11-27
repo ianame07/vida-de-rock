@@ -1,0 +1,16 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as m_items1.png. Do not modify any other file.
+
+Attached images:
+1. m_tpl_items.png — a 1536x1024 sprite-sheet template: a 3x2 grid of six 512x512 cells on a flat pure green (#00FF00) background. Every cell shows the exact same base body of our game's MALE character: bald, wearing only plain dark grey underwear, barefoot, standing in a 3/4 view facing right.
+2. m_ref.png — the same character fully dressed, as it appears in the game (art style, palette and proportions reference).
+
+This is for a character creator that stacks separate layers on top of this exact base body. So in every cell, ADD ONLY the single item described for that cell, drawn on top of the base body. Everything else must stay pixel-identical to the template: same body, pose, position in the cell, scale, head, face, ears, arms, hands, legs, feet and underwear. Do not move, redraw or restyle the body. Do not add any other item (no hair unless the cell asks for hair, no clothes unless asked, no shoes unless asked).
+
+- Cell 1 (top-left): HAIR: the original messy, voluminous dark brown hair exactly like the character in the reference image (same shape, fringe and spikes).
+- Cell 2 (top-middle): HAIR: short neat dark brown hair, tidy short cut with a small side fringe, close to the head.
+- Cell 3 (top-right): HAIR: long straight dark brown hair falling well past the shoulders down to mid-back, with a fringe.
+- Cell 4 (bottom-left): HAIR: dark brown hair pulled back into a round top-knot bun on top of the head, a few loose strands at the temples.
+- Cell 5 (bottom-middle): HAIR: a tall spiky dark brown punk mohawk crest along the middle of the head, sides shaved (sides show only a slightly darker skin stubble).
+- Cell 6 (bottom-right): HAIR: very short dark brown buzz cut, a thin even layer of hair hugging the scalp.
+
+Style: identical to the reference — chunky retro pixel art, flat colors, dark outlines, no gradients, no blur, no text, no labels, no ground shadows, no borders between cells. The background stays flat pure green #00FF00 everywhere. Output size 1536x1024.

@@ -1,0 +1,82 @@
+{
+ "m_items1.png": [
+  "hair/original",
+  "hair/curto",
+  "hair/longo",
+  "hair/coque",
+  "hair/moicano",
+  "hair/raspado"
+ ],
+ "m_items2.png": [
+  "top/regata_original",
+  "top/regata_preta",
+  "top/camiseta_branca",
+  "top/camiseta_preta",
+  "top/camiseta_raio",
+  "shoes/coturno"
+ ],
+ "m_items3.png": [
+  "outer/jaqueta_bege",
+  "outer/jaqueta_couro",
+  "outer/moletom_preto",
+  "outer/moletom_cinza",
+  "shoes/tenis_original",
+  "shoes/tenis_branco"
+ ],
+ "m_items4.png": [
+  "bottom/shorts_original",
+  "bottom/jeans_azul",
+  "bottom/jeans_preto",
+  "bottom/calca_cargo",
+  "face/sorriso",
+  "face/serio"
+ ],
+ "m_items5.png": [
+  "face/olhos_fechados",
+  "face/sardas",
+  null,
+  null,
+  null,
+  null
+ ],
+ "f_items1.png": [
+  "hair/original",
+  "hair/curto",
+  "hair/longo",
+  "hair/coque",
+  "hair/moicano",
+  "hair/raspado"
+ ],
+ "f_items2.png": [
+  "top/regata_original",
+  "top/regata_preta",
+  "top/camiseta_branca",
+  "top/camiseta_preta",
+  "top/camiseta_raio",
+  "shoes/coturno"
+ ],
+ "f_items3.png": [
+  "outer/jaqueta_bege",
+  "outer/jaqueta_couro",
+  "outer/moletom_preto",
+  "outer/moletom_cinza",
+  "shoes/tenis_original",
+  "shoes/tenis_branco"
+ ],
+ "f_items4.png": [
+  "bottom/shorts_original",
+  "bottom/jeans_azul",
+  "bottom/jeans_preto",
+  "bottom/calca_cargo",
+  "face/sorriso",
+  "face/serio"
+ ],
+ "f_items5.png": [
+  "face/olhos_fechados",
+  "face/sardas",
+  null,
+  null,
+  null,
+  null
+ ]
+}

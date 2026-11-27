@@ -1,0 +1,69 @@
+import type { InstrumentId } from './instruments';
+
+// Recursos do HUD (GDD seção 04). Cores e símbolos seguem o protótipo do quarto.
+
+export const BAR_STATS = ['xp', 'energia', 'criatividade', 'fama', 'carisma'] as const;
+export type BarStat = (typeof BAR_STATS)[number];
+
+export interface StatDef {
+  label: string;
+  symbol: string;
+  color: string;
+  light: string;
+}
+
+export const STAT_DEFS: Record<BarStat, StatDef> = {
+  xp: { label: 'XP', symbol: '★', color: '#178ed1', light: '#5ddafa' },
+  energia: { label: 'Energia', symbol: 'ϟ', color: '#e5c30d', light: '#fff279' },
+  criatividade: { label: 'Criatividade', symbol: '♫', color: '#d92b37', light: '#ff7771' },
+  fama: { label: 'Fama', symbol: '★', color: '#7947bd', light: '#b38cf9' },
+  carisma: { label: 'Carisma', symbol: '♥', color: '#d33c9d', light: '#ff9adb' },
+};
+
+export const CURRENCY_DEFS = {
+  dinheiro: { symbol: '$', color: '#578f2c', light: '#a9db62' },
+  especial: { symbol: '✦', color: '#d5a11c', light: '#ffdc63' },
+} as const;
+
+/** Todas as barras têm máximo 100 (a capacidade de XP ainda está pendente no GDD). */
+export const STAT_MAX = 100;
+
+export interface PlayerState {
+  nivel: number;
+  stats: Record<BarStat, number>;
+  dinheiro: number;
+  especial: number;
+  /** Afinidade por instrumento: nível visível (1 a 5) e pontos ocultos de progresso. */
+  afinidade: Record<InstrumentId, { nivel: number; pontos: number }>;
+}
+
+const INSTRUMENT_IDS: readonly InstrumentId[] = ['guitarra', 'violao', 'baixo', 'bateria', 'teclado', 'vocal'];
+
+/** Valores iniciais ilustrativos, iguais aos do protótipo do quarto v0.1. */
+export const initialPlayerState = (): PlayerState => ({
+  nivel: 1,
+  stats: { xp: 35, energia: 100, criatividade: 0, fama: 12, carisma: 20 },
+  dinheiro: 500,
+  especial: 0,
+  afinidade: Object.fromEntries(INSTRUMENT_IDS.map((id) => [id, { nivel: 1, pontos: 0 }])) as PlayerState['afinidade'],
+});
+
+/** Valida um estado salvo; campos ausentes ou inválidos voltam ao valor inicial. */
+export function parsePlayerState(raw: unknown): PlayerState {
+  const state = initialPlayerState();
+  if (typeof raw !== 'object' || raw === null) return state;
+  const r = raw as Record<string, unknown>;
+  const num = (v: unknown, fallback: number, max = Infinity): number =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(max, v) : fallback;
+  state.nivel = Math.max(1, Math.floor(num(r.nivel, state.nivel)));
+  state.dinheiro = num(r.dinheiro, state.dinheiro);
+  state.especial = num(r.especial, state.especial);
+  const stats = (typeof r.stats === 'object' && r.stats !== null ? r.stats : {}) as Record<string, unknown>;
+  for (const stat of BAR_STATS) state.stats[stat] = num(stats[stat], state.stats[stat], STAT_MAX);
+  const affinity = (typeof r.afinidade === 'object' && r.afinidade !== null ? r.afinidade : {}) as Record<string, unknown>;
+  for (const id of INSTRUMENT_IDS) {
+    const saved = (typeof affinity[id] === 'object' && affinity[id] !== null ? affinity[id] : {}) as Record<string, unknown>;
+    state.afinidade[id] = { nivel: Math.max(1, Math.min(5, Math.floor(num(saved.nivel, 1)))), pontos: num(saved.pontos, 0) };
+  }
+  return state;
+}

@@ -1,0 +1,584 @@
+import {
+  ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, instrumentLabel, practiceSheet,
+  type AnimationName, type RoomObject, type RoomObjectId, type Sex,
+} from '@vida-musical/shared';
+import { loadEquippedAvatar } from '../avatar/compose';
+import { createAvatarRig, type AvatarRig } from '../avatar/rig';
+import { loadRecolored, lookPalette, type Palette } from '../avatar/recolor';
+import { loadImage } from '../core/assets';
+import { ctx2d, h } from '../core/dom';
+import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
+import { loadPlayer, savePlayer } from '../core/save';
+import type { Scene } from '../core/scene';
+import { createHud } from '../ui/hud';
+import { createPractice, type Practice } from './practice';
+import {
+  BED_DURATION, BED_ENTRY_X, LAMP_DURATION, LAMP_ENTRY_X,
+  drawBedPose, drawLampReach, drawRoomLighting, lampBrightness,
+} from './room-animation';
+
+const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
+const HINT_DEFAULT = 'A / D ou setas para caminhar · F para interagir';
+const ACCELERATION = 1350;
+const BRAKING = 1750;
+// Distância percorrida num ciclo completo da caminhada desenhada (6 quadros a 8 fps na velocidade normal).
+const WALK_CYCLE = (ROOM.walkSpeed * ANIMATIONS.walk.frames) / ANIMATIONS.walk.fps;
+
+type Frames = Record<AnimationName, CanvasImageSource[]>;
+
+/** Quadros desenhados à mão (512×512) do personagem: parado e caminhando. */
+async function loadFrames(sex: Sex, palette: Palette): Promise<Frames> {
+  const set = sex === 'masculina' ? 'm' : 'f';
+  const load = (anim: AnimationName): Promise<CanvasImageSource[]> =>
+    Promise.all(Array.from({ length: ANIMATIONS[anim].frames }, (_, i) => loadRecolored(`character/${set}/${anim}_${i}.png`, sex, palette)));
+  const [idle, walk] = await Promise.all([load('idle'), load('walk')]);
+  return { idle, walk };
+}
+
+/** Retrato do HUD: a cabeça recortada do primeiro quadro parado, já com as cores escolhidas. */
+function portraitFrom(frame: CanvasImageSource): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 96;
+  ctx2d(canvas).drawImage(frame, 160, 28, 192, 192, 0, 0, 96, 96);
+  return canvas.toDataURL();
+}
+
+const MENU_ICONS = {
+  Lojas: ['0111110', '1111111', '1010101', '1111111', '0100010', '0111010', '0111110'],
+  Baú: ['0111110', '1100011', '1111111', '1001001', '1000001', '1000001', '1111111'],
+  Música: ['0001111', '0001001', '0001001', '0001011', '0001011', '0111000', '0111000'],
+  Personalização: ['1100011', '1111111', '1101011', '0100010', '0100010', '0100010', '0111110'],
+  Agentes: ['0011100', '0011100', '0011100', '0000000', '0111110', '1101011', '1101011'],
+  Shows: ['0001000', '0001000', '1111111', '0111110', '0011100', '0110110', '0100010'],
+  Praticar: ['0000011', '0000110', '0001100', '0011000', '0111000', '1101000', '0110000'],
+} satisfies Record<(typeof ARC_MENU)[number], string[]>;
+
+const OBJECT_ICONS = {
+  porta: ['0111110', '0100010', '0100010', '0101010', '0100010', '0100010', '0111110'],
+  guitarra: MENU_ICONS.Praticar,
+  cama: ['0000000', '1000000', '1001110', '1111111', '1111111', '1000001', '0000000'],
+  abajur: ['0011100', '0111110', '0111110', '1111111', '0001000', '0001000', '0011100'],
+} satisfies Record<RoomObjectId, string[]>;
+
+type RoomActionAnimation = { kind: 'sleep' | 'wake' | 'lamp' | 'practice'; time: number };
+
+function pixelIcon(bitmap: readonly string[], color: string): HTMLCanvasElement {
+  const icon = h('canvas', { class: 'arc-icon', width: 7, height: 7, 'aria-hidden': true });
+  const ctx = ctx2d(icon);
+  ctx.fillStyle = color;
+  bitmap.forEach((row, y) => {
+    Array.from(row).forEach((pixel, x) => {
+      if (pixel === '1') ctx.fillRect(x, y, 1, 1);
+    });
+  });
+  return icon;
+}
+
+/** Quarto inicial — porte do protótipo jogável v0.1, ocupando toda a janela. */
+export const roomScene: Scene = (root, game) => {
+  const saved = game.character;
+  // No quarto o personagem usa a arte original detalhada (quadros desenhados à mão), que existe
+  // apenas com a roupa clássica de cada sexo; as peças do criador ainda não têm animação própria.
+  const look = { ...classicLook(saved?.sex ?? 'masculina'), mirror: saved?.mirror ?? false };
+  const set = look.sex === 'masculina' ? 'm' : 'f';
+  // As cores escolhidas no criador (pele, cabelo e roupas) são aplicadas sobre a arte detalhada.
+  const palette = lookPalette(saved ?? look);
+  let portrait: string | null = null;
+  // O instrumento inicial do personagem ocupa o lugar da guitarra no quarto.
+  const instrument = saved?.instrumento ?? DEFAULT_INSTRUMENT;
+  const instrumentFrame = instrumentIndex(instrument);
+  const objects: readonly RoomObject[] = ROOM.objects.map((obj) => obj.id !== 'guitarra' ? obj : {
+    ...obj,
+    name: instrumentLabel(instrument),
+    // Bateria e teclado são mais largos que a guitarra.
+    box: instrument === 'bateria' || instrument === 'teclado' ? [600, 440, 225, 225] : obj.box,
+  });
+  const events = new AbortController();
+  const { signal } = events;
+
+  let x: number = ROOM.spawnX;
+  let dir = look.mirror ? -1 : 1;
+  let velocity = 0;
+  let gait = 0;
+  let stride = 0;
+  let frames: Frames | null = null;
+  let bedSheet: CanvasImageSource | null = null;
+  let lampSheet: CanvasImageSource | null = null;
+  let instrumentSheet: HTMLImageElement | null = null;
+  let last = 0;
+  let menuOpen = false;
+  let raf = 0;
+  // Câmera: `scale` = pixels de tela (CSS) por pixel do cenário; `cam*` = canto superior esquerdo visível.
+  let scale = 1;
+  let dpr = 1;
+  let viewW: number = STAGE_WIDTH;
+  let viewH: number = STAGE_HEIGHT;
+  let camX = 0;
+  let camY = 0;
+  let camReady = false;
+  let bg: HTMLImageElement | null = null;
+  let rig: AvatarRig | null = null;
+  let activeObject: RoomObject | undefined;
+  let sleeping = false;
+  let practice: Practice | null = null;
+  let practiceTick = 0;
+  let practiceSaved = 0;
+  let playSheet: CanvasImageSource | null = null;
+  let lightOn = true;
+  let interactionAnimation: RoomActionAnimation | undefined;
+  const keys = new Set<string>();
+
+  const canvas = h('canvas', { class: 'room-canvas', 'aria-label': 'Quarto inicial do Vida Musical' });
+  const ctx = ctx2d(canvas);
+  const hint = h('div', { class: 'hint', 'aria-live': 'polite', text: HINT_DEFAULT });
+  const arc = h('div', { id: 'room-interaction-menu', class: 'arc', role: 'group', 'aria-label': 'Menu de interação', hidden: true });
+  const menuObjectTitle = h('h2', { class: 'arc-object-title' });
+  const menuContext = h('div', { class: 'arc-context' });
+  const objectControls = objects.map((obj) => {
+    const label = h('span', { text: obj.action });
+    const action = h('button', {
+      type: 'button', class: 'context-button object-action', 'aria-haspopup': 'dialog',
+      'aria-label': `${obj.action} — ver detalhes de ${obj.name}`,
+    }, h('span', { class: 'object-action-symbol', 'aria-hidden': true, text: 'i' }), label);
+    const menu = h('button', {
+      type: 'button', class: 'context-button object-menu', text: 'F',
+      'aria-label': 'Abrir menu de interação', 'aria-controls': arc.id, 'aria-expanded': 'false',
+      title: 'Abrir menu de interação (F)',
+    });
+    action.onclick = () => showObjectInfo(obj);
+    menu.onclick = toggleMenu;
+    const group = h('div', { class: 'object-controls', inert: true }, action, menu);
+    return { obj, group, action, label, menu };
+  });
+  let menuControls: (typeof objectControls)[number] | undefined;
+
+  const dialogTitle = h('h2', { id: 'room-info-title' });
+  const dialogText = h('p', { id: 'room-info-description' });
+  const dialogOptions = h('ul', { class: 'room-info-options', 'aria-label': 'Instrumentos de treino', hidden: true });
+  const dialogStatus = h('p', { id: 'room-info-status', class: 'notice' });
+  const dialogClose = h('button', { type: 'button', text: 'Voltar' });
+  const dialogConfirm = h('button', { type: 'button', class: 'room-info-confirm', hidden: true });
+  const wakeButton = h('button', { type: 'button', class: 'context-button object-action wake-button', text: 'Acordar', hidden: true });
+  wakeButton.onclick = wakeUp;
+  const stopButton = h('button', { type: 'button', class: 'context-button object-action wake-button', text: 'Parar de praticar', hidden: true });
+  stopButton.onclick = stopPractice;
+  const dialog = h('dialog', {
+    class: 'room-info',
+    'aria-labelledby': dialogTitle.id, 'aria-describedby': `${dialogText.id} ${dialogStatus.id}`,
+  }, dialogTitle, dialogText, dialogOptions, dialogStatus,
+  h('div', { class: 'room-info-actions' }, dialogClose, dialogConfirm));
+  dialogClose.onclick = () => dialog.close();
+
+  const touchButton = (label: string, aria: string): HTMLButtonElement => h('button', { type: 'button', 'aria-label': aria, text: label });
+  const left = touchButton('◀', 'Andar para a esquerda');
+  const right = touchButton('▶', 'Andar para a direita');
+  const interact = touchButton('F', 'Abrir menu de interação');
+  interact.setAttribute('aria-controls', arc.id);
+  interact.setAttribute('aria-expanded', 'false');
+  const fullscreen = h('button', { type: 'button', class: 'corner', title: 'Tela cheia', 'aria-label': 'Alternar tela cheia', text: '⛶' });
+  fullscreen.onclick = toggleFullscreen;
+
+  const player = loadPlayer();
+  let hud = createHud(null, player);
+  const stage = h('div', { class: 'stage' },
+    canvas,
+    hud, hint, ...objectControls.map(({ group }) => group), arc, wakeButton, stopButton,
+    h('div', { class: 'touch touch-move' }, left, right),
+    h('div', { class: 'touch touch-act' }, interact),
+    fullscreen,
+  );
+  const screen = h('div', { class: 'room-screen' }, stage, dialog);
+
+  const nearest = (): RoomObject | undefined => objects.find((o) => Math.abs(x - o.x) < ROOM.interactRange);
+
+  const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
+  const cameraTargetX = (): number => clamp(x - viewW / 2, 0, STAGE_WIDTH - viewW);
+
+  /** Ajusta o canvas à janela: o cenário cobre toda a área, com zoom definido pela altura visível. */
+  function resize(): void {
+    const w = stage.clientWidth;
+    const hgt = stage.clientHeight;
+    if (!w || !hgt) return;
+    dpr = window.devicePixelRatio || 1;
+    scale = Math.max(hgt / ROOM.camera.viewHeight, w / STAGE_WIDTH);
+    viewW = w / scale;
+    viewH = hgt / scale;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(hgt * dpr);
+    camY = clamp(ROOM.camera.centerY - viewH / 2, 0, STAGE_HEIGHT - viewH);
+    camX = cameraTargetX();
+    // Unidade do menu em arco: 1u = 16 px do cenário, para acompanhar o zoom do personagem.
+    stage.style.setProperty('--u', `${scale * 16}px`);
+    if (menuOpen) placeMenu();
+    placeObjectControls();
+  }
+
+  function placeMenu(): void {
+    const box = menuControls?.obj.box;
+    const anchorX = ((box ? box[0] + box[2] / 2 : x) - camX) * scale;
+    const anchorY = ((box ? box[1] + box[3] / 2 : STAGE_HEIGHT * 0.53) - camY) * scale;
+    arc.dataset.side = anchorX > viewW * scale * 0.62 ? 'left' : 'right';
+    arc.style.setProperty('--menu-x', `${anchorX}px`);
+    arc.style.setProperty('--menu-y', `${anchorY}px`);
+  }
+
+  function placeObjectControls(): void {
+    for (const { obj, group } of objectControls) {
+      const [bx, by, width] = obj.box;
+      const objectX = `${(bx + width / 2 - camX) * scale}px`;
+      const objectY = `${(by - camY) * scale}px`;
+      group.style.setProperty('--object-x', objectX);
+      group.style.setProperty('--object-y', objectY);
+      if (obj.id === 'cama') {
+        wakeButton.style.setProperty('--object-x', objectX);
+        wakeButton.style.setProperty('--object-y', objectY);
+      }
+      if (obj.id === 'guitarra') {
+        stopButton.style.setProperty('--object-x', objectX);
+        stopButton.style.setProperty('--object-y', `${(obj.box[1] - 70 - camY) * scale}px`);
+      }
+    }
+  }
+
+  function updateObjectControls(near: RoomObject | undefined): void {
+    const next = interactionAnimation || sleeping || practice ? undefined : near;
+    const hideHint = Boolean(near || menuOpen || dialog.open || interactionAnimation || sleeping) && !practice;
+    if (hint.hidden !== hideHint) hint.hidden = hideHint;
+    if (activeObject === next) return;
+    activeObject = next;
+    for (const { obj, group } of objectControls) {
+      const visible = obj === activeObject;
+      group.inert = !visible;
+      group.classList.toggle('visible', visible);
+    }
+  }
+
+  function closeMenu(restoreFocus = false): void {
+    if (!menuOpen) return;
+    const previous = menuControls;
+    if (previous) {
+      previous.group.append(previous.action, previous.menu);
+      setMenuButton(previous.menu, false);
+    }
+    setMenuButton(interact, false);
+    menuControls = undefined;
+    menuOpen = false;
+    arc.hidden = true;
+    if (restoreFocus) (previous?.menu ?? interact).focus({ preventScroll: true });
+  }
+
+  function showObjectInfo(obj: RoomObject): void {
+    if (interactionAnimation || sleeping || practice || dialog.open) return;
+    keys.clear();
+    const label = obj.id === 'abajur' && !lightOn ? 'Acender a luz' : obj.action;
+    dialogTitle.textContent = `${obj.name} · ${label}`;
+    dialogText.textContent = obj.id === 'abajur' && !lightOn ? 'Acenda o abajur para iluminar o quarto.' : obj.msg;
+    dialogOptions.hidden = !obj.previewOptions?.length;
+    dialogOptions.replaceChildren(...(obj.previewOptions ?? []).map((label) => h('li', { text: label })));
+    dialogStatus.hidden = !obj.availability;
+    dialogStatus.textContent = obj.availability ?? '';
+    dialogClose.textContent = menuOpen ? 'Voltar às opções' : 'Voltar ao quarto';
+    dialogConfirm.textContent = label;
+    dialogConfirm.hidden = obj.id === 'porta' || (obj.id === 'guitarra' && !playSheet);
+    dialogConfirm.onclick = () => {
+      dialog.close();
+      closeMenu();
+      interactionAnimation = { kind: obj.id === 'cama' ? 'sleep' : obj.id === 'abajur' ? 'lamp' : 'practice', time: 0 };
+    };
+    dialog.showModal();
+  }
+
+  function startPractice(): void {
+    practice = createPractice(player, instrument, (message) => {
+      refreshHud();
+      if (message) hint.textContent = message;
+    });
+    practiceTick = 0;
+    hint.textContent = 'Clique nas orbes para coletar · F para parar';
+    stopButton.hidden = false;
+  }
+
+  function stopPractice(): void {
+    if (!practice) return;
+    practice = null;
+    stopButton.hidden = true;
+    hint.textContent = HINT_DEFAULT;
+    savePlayer(player);
+  }
+
+  function wakeUp(): void {
+    if (!sleeping) return;
+    sleeping = false;
+    wakeButton.hidden = true;
+    interactionAnimation = { kind: 'wake', time: 0 };
+    player.stats.energia = STAT_MAX;
+    savePlayer(player);
+    refreshHud();
+  }
+
+  function refreshHud(): void {
+    const updatedHud = createHud(portrait, player);
+    hud.replaceWith(updatedHud);
+    hud = updatedHud;
+  }
+
+  function advanceInteractionAnimation(dt: number): boolean {
+    if (!interactionAnimation) return false;
+    interactionAnimation.time += dt;
+    const { kind, time } = interactionAnimation;
+    if (kind === 'practice') {
+      // Chegou ao lado do instrumento: começa a tocar.
+      interactionAnimation = undefined;
+      startPractice();
+      return false;
+    }
+    if (time < (kind === 'lamp' ? LAMP_DURATION : BED_DURATION)) return true;
+    if (kind === 'lamp') {
+      lightOn = !lightOn;
+      const lamp = objectControls.find(({ obj }) => obj.id === 'abajur')!;
+      const label = lightOn ? lamp.obj.action : 'Acender a luz';
+      lamp.label.textContent = label;
+      lamp.action.setAttribute('aria-label', `${label} — ver detalhes de Abajur`);
+    } else {
+      sleeping = kind === 'sleep';
+      wakeButton.hidden = !sleeping;
+      if (sleeping) wakeButton.focus({ preventScroll: true });
+    }
+    interactionAnimation = undefined;
+    return false;
+  }
+
+  function advanceWalk(dt: number, targetSpeed: number, limit?: number): void {
+    const rate = Math.abs(targetSpeed) > Math.abs(velocity) && targetSpeed * velocity >= 0 ? ACCELERATION : BRAKING;
+    velocity += clamp(targetSpeed - velocity, -rate * dt, rate * dt);
+    const previous = x;
+    const next = clamp(x + velocity * dt, ROOM.minX, ROOM.maxX);
+    x = limit === undefined ? next : limit > previous ? Math.min(next, limit) : Math.max(next, limit);
+    const travel = x - previous;
+    if (Math.abs(travel) > .001) {
+      dir = Math.sign(travel);
+      // O passo avança com a distância percorrida, para os pés não deslizarem no chão.
+      stride = (stride + Math.abs(travel) / WALK_CYCLE) % 1;
+    }
+    if (x === limit || (x === previous && (x === ROOM.minX || x === ROOM.maxX))) velocity = 0;
+    const amount = Math.abs(velocity) > 0
+      ? Math.min(1, Math.sqrt(Math.abs(velocity) / (ROOM.walkSpeed * .8)))
+      : 0;
+    gait += (amount - gait) * (1 - Math.exp(-dt * (amount > gait ? 18 : 24)));
+    if (gait < .012) { gait = 0; stride = 0; }
+  }
+
+  function setMenuButton(button: HTMLButtonElement, expanded: boolean): void {
+    const label = `${expanded ? 'Fechar' : 'Abrir'} menu de interação`;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-expanded', String(expanded));
+    button.title = `${label} (F)`;
+  }
+
+  function toggleMenu(): void {
+    if (sleeping) return wakeUp();
+    if (practice) return stopPractice();
+    if (!rig || !frames || dialog.open || interactionAnimation) return;
+    if (menuOpen) return closeMenu(true);
+    keys.clear();
+    menuOpen = true;
+    menuControls = objectControls.find(({ obj }) => obj === nearest());
+    placeMenu();
+    setMenuButton(interact, true);
+    arc.classList.toggle('contextual', Boolean(menuControls));
+    if (menuControls) {
+      const { obj, action, menu } = menuControls;
+      arc.setAttribute('aria-label', `Menu de interação — ${obj.name}`);
+      menuObjectTitle.replaceChildren(pixelIcon(OBJECT_ICONS[obj.id], '#ffd27f'), obj.name);
+      setMenuButton(menu, true);
+      menuContext.replaceChildren(action, menu);
+      arc.replaceChildren(menuObjectTitle, menuContext);
+      arc.hidden = false;
+      action.focus();
+      return;
+    }
+
+    arc.setAttribute('aria-label', 'Menu de interação');
+    const options = ARC_MENU.map((label) => {
+      const available = label === 'Personalização';
+      const button = h('button', {
+        type: 'button', class: 'arc-option',
+        disabled: !available, title: available ? undefined : 'Ainda não implementado',
+      }, pixelIcon(MENU_ICONS[label], available ? '#ffd27f' : '#c4a495'), h('span', { text: label }));
+      if (available) button.onclick = () => game.go('creator');
+      return button;
+    });
+    arc.replaceChildren(...options);
+    arc.hidden = false;
+    options.find((button) => !button.disabled)?.focus();
+  }
+
+  function loop(t: number): void {
+    raf = requestAnimationFrame(loop);
+    if (!bg || !rig || !frames || !bedSheet || !lampSheet) return;
+    const dt = last ? Math.min((t - last) / 1000, .05) : 0;
+    last = t;
+
+    let acting = false;
+    if (interactionAnimation) {
+      const entry = interactionAnimation.kind === 'lamp' ? LAMP_ENTRY_X
+        : interactionAnimation.kind === 'practice' ? PRACTICE.entryX : BED_ENTRY_X;
+      const distance = entry - x;
+      const speed = Math.min(ROOM.walkSpeed * .8, Math.sqrt(2 * BRAKING * Math.abs(distance)));
+      advanceWalk(dt, Math.sign(distance) * speed, entry);
+      if (x === entry && gait === 0) {
+        dir = 1;
+        acting = advanceInteractionAnimation(dt);
+      }
+    } else if (practice) {
+      // A afinidade conta o tempo real, inclusive o que passou com a janela em segundo plano.
+      const elapsed = practiceTick ? Math.max(0, (t - practiceTick) / 1000) : 0;
+      practiceTick = t;
+      practice.update(dt, elapsed, { x: camX, y: camY, w: viewW, h: viewH });
+      if (t - practiceSaved > 5000) { practiceSaved = t; savePlayer(player); }
+    } else if (!sleeping) {
+      const left = keys.has('a') || keys.has('arrowleft');
+      const right = keys.has('d') || keys.has('arrowright');
+      const blocked = menuOpen || dialog.open;
+      const direction = blocked ? 0 : Number(right) - Number(left);
+      if (blocked) velocity = 0;
+      advanceWalk(dt, direction * ROOM.walkSpeed);
+      if (direction && hint.textContent !== HINT_DEFAULT) hint.textContent = HINT_DEFAULT;
+    }
+
+    // A câmera segue o personagem com suavidade e para nas paredes do quarto.
+    const targetX = cameraTargetX();
+    const previousCameraPixel = Math.round(camX * scale * dpr);
+    camX = camReady ? camX + (targetX - camX) * Math.min(1, dt * ROOM.camera.followSpeed) : targetX;
+    camReady = true;
+    if (Math.round(camX * scale * dpr) !== previousCameraPixel) {
+      if (menuOpen) placeMenu();
+      placeObjectControls();
+    }
+
+    const s = scale * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(s, 0, 0, s, -Math.round(camX * s), -Math.round(camY * s));
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(bg, 0, 0);
+    if (instrumentSheet && instrumentFrame > 0) {
+      const { cell, region } = INSTRUMENT_ART;
+      ctx.drawImage(instrumentSheet, instrumentFrame * cell, 0, cell, cell, region[0], region[1], region[2], region[3]);
+    }
+    const lampTime = acting && interactionAnimation?.kind === 'lamp' ? interactionAnimation.time : undefined;
+    const bedPose = sleeping ? BED_DURATION
+      : interactionAnimation?.kind === 'wake' ? BED_DURATION - interactionAnimation.time
+      : acting && interactionAnimation?.kind === 'sleep' ? interactionAnimation.time
+      : undefined;
+    if (bedPose !== undefined) {
+      drawBedPose(ctx, bedSheet, bedPose, t / 1000);
+    } else if (practice && playSheet) {
+      // Quadro do personagem tocando, desenhado por cima do instrumento do quarto.
+      const { cell, region } = INSTRUMENT_ART;
+      const frame = Math.floor(t / 1000 / PRACTICE.frameTime) % PRACTICE.frames;
+      ctx.drawImage(playSheet, frame * cell, 0, cell, cell, region[0], region[1], region[2], region[3]);
+    } else {
+      ctx.save();
+      ctx.fillStyle = '#38251f45';
+      ctx.beginPath();
+      ctx.ellipse(x, ROOM.floorY, 34 + 8 * gait, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      if (lampTime !== undefined) {
+        drawLampReach(ctx, lampSheet, lampTime);
+      } else {
+        const list = gait > 0 ? frames.walk : frames.idle;
+        const index = gait > 0 ? stride * list.length : (t / 1000) * ANIMATIONS.idle.fps;
+        const frame = list[Math.floor(index) % list.length]!;
+        ctx.save();
+        ctx.translate(Math.round(x), ROOM.spriteTop);
+        ctx.scale(dir, 1);
+        ctx.drawImage(frame, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
+        ctx.restore();
+      }
+    }
+    drawRoomLighting(ctx, lampTime === undefined ? Number(lightOn) : lampBrightness(lampTime, lightOn));
+    practice?.draw(ctx, t / 1000);
+
+    updateObjectControls(nearest());
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape') {
+      // Em tela cheia o navegador usa o Esc para sair; aqui ele só fecha menu e diálogo.
+      if (dialog.open) dialog.close();
+      else closeMenu(true);
+      keys.clear();
+    } else if (k === 'f') {
+      e.preventDefault();
+      if (!e.repeat) toggleMenu();
+    } else if (MOVE_KEYS.includes(k)) {
+      e.preventDefault();
+      if (!dialog.open && !interactionAnimation && !sleeping && !practice) { closeMenu(); keys.add(k); }
+    }
+  }, { signal });
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal });
+  window.addEventListener('blur', () => keys.clear(), { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); }, { signal });
+  document.addEventListener('fullscreenchange', () => fullscreen.classList.toggle('active', isFullscreen()), { signal });
+
+  const hold = (button: HTMLButtonElement, key: string): void => {
+    button.onpointerdown = (e) => {
+      if (interactionAnimation || sleeping || practice) return;
+      button.setPointerCapture(e.pointerId); closeMenu(); keys.add(key);
+    };
+    button.onpointerup = button.onpointercancel = button.onlostpointercapture = () => keys.delete(key);
+  };
+  hold(left, 'a');
+  hold(right, 'd');
+  interact.onclick = toggleMenu;
+
+  canvas.onclick = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const px = (e.clientX - r.left) / scale + camX;
+    const py = (e.clientY - r.top) / scale + camY;
+    if (practice) { practice.click(px, py); return; }
+    if (interactionAnimation || sleeping) return;
+    if (menuOpen) return closeMenu();
+    const obj = objects.find(({ box: [bx, by, bw, bh] }) => px >= bx && px <= bx + bw && py >= by && py <= by + bh);
+    if (!obj) return;
+    if (Math.abs(x - obj.x) < ROOM.interactRange) showObjectInfo(obj);
+    else hint.textContent = `Aproxime-se de ${obj.name}`;
+  };
+
+  root.append(screen);
+  const observer = new ResizeObserver(resize);
+  observer.observe(stage);
+  resize();
+  Promise.all([loadImage(ROOM.background), loadFrames(look.sex, palette),
+    loadRecolored(ROOM.bedAnimation.sheet[set], look.sex, palette), loadRecolored(ROOM.lampAnimation.sheet[set], look.sex, palette),
+    loadImage(INSTRUMENT_ART.sheet), loadEquippedAvatar(look)])
+    .then(([image, loaded, sheet, lamp, instruments]) => {
+      if (signal.aborted) return;
+      bg = image;
+      frames = loaded;
+      portrait = portraitFrom(loaded.idle[0]!);
+      bedSheet = sheet;
+      lampSheet = lamp;
+      instrumentSheet = instruments;
+      rig = createAvatarRig(look);
+      refreshHud();
+    })
+    .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); });
+  loadRecolored(practiceSheet(set, instrument), look.sex, palette)
+    .then((sheet) => { if (!signal.aborted) playSheet = sheet; })
+    .catch(() => undefined); // Sem a arte de tocar, o botão Praticar não aparece.
+  raf = requestAnimationFrame(loop);
+
+  return () => {
+    savePlayer(player);
+    cancelAnimationFrame(raf);
+    events.abort();
+    observer.disconnect();
+    if (dialog.open) dialog.close();
+    screen.remove();
+  };
+};

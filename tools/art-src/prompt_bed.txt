@@ -1,0 +1,16 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as bed_sheet_v1.png. Do not write any code and do not modify any other file.
+
+Attached images:
+1. template.png — a 1536x1024 sprite-sheet template: a 3x2 grid of six 512x512 cells. Every cell shows the exact same pixel-art bedroom view (bed with green blanket, white pillow, wooden frame, wood floor, wall). Cell 1 (top-left) already contains the character standing in front of the bed.
+2. m_sheet.png — reference of the same character (messy dark brown hair, dark hooded jacket open over a white t-shirt, blue jeans, white sneakers) so you keep his design, proportions, palette and chunky pixel-art style with dark outlines.
+
+Task: edit template.png into a frame-by-frame animation sheet of this character going to bed. Keep the 3x2 grid layout, cell size, camera, bed position, bed size, wall and floor EXACTLY identical in all six cells (the background must not move or change between cells). Only the character, the green blanket and the pillow area change. Same character scale as in cell 1. Reading order is left to right, top row then bottom row:
+
+Cell 1: unchanged — character standing in front of the bed, facing right.
+Cell 2: character grabs the top edge of the green blanket with his hand and starts pulling it back toward the foot of the bed (blanket corner folded open, white sheet visible underneath), body leaning toward the bed.
+Cell 3: character sitting on the edge of the mattress where the blanket was folded open, feet still on the floor, blanket folded back.
+Cell 4: character swinging his legs up onto the mattress, half lying down, upper body leaning back toward the pillow, legs going under the folded blanket.
+Cell 5: character lying on his back, head on the pillow, pulling the green blanket up over his body with one hand; blanket visibly raised/bulging over his body.
+Cell 6: character asleep, head on the pillow with eyes closed, body fully covered by the green blanket up to the chest, blanket showing the bump of his body.
+
+Style: identical to the source — retro 16-bit style pixel art, flat colors, dark outlines, no gradients, no blur, no text, no labels, no borders or gaps between cells. Output size 1536x1024.

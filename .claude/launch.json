@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "vida-musical-web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 },
+    { "name": "vida-musical-web-alt", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--", "--port", "5174", "--strictPort", "--bypass-lock"], "port": 5174 },
+    { "name": "prototipos", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "5175"], "port": 5175 }
+  ]
+}
