@@ -25,8 +25,16 @@ export const CURRENCY_DEFS = {
   especial: { symbol: '✦', color: '#d5a11c', light: '#ffdc63' },
 } as const;
 
-/** Todas as barras têm máximo 100 (a capacidade de XP ainda está pendente no GDD). */
+/** Limite dos atributos que não acumulam XP. */
 export const STAT_MAX = 100;
+
+/** A meta sobe 5 XP por nível na primeira faixa, 10 na segunda, 15 na terceira. */
+export function xpForNextLevel(level: number): number {
+  const steps = level - 1;
+  const bands = Math.floor(steps / 10);
+  const withinBand = steps % 10;
+  return 100 + 25 * bands * (bands + 1) + 5 * (bands + 1) * withinBand;
+}
 
 export interface PlayerState {
   nivel: number;
@@ -59,7 +67,10 @@ export function parsePlayerState(raw: unknown): PlayerState {
   state.dinheiro = num(r.dinheiro, state.dinheiro);
   state.especial = num(r.especial, state.especial);
   const stats = (typeof r.stats === 'object' && r.stats !== null ? r.stats : {}) as Record<string, unknown>;
-  for (const stat of BAR_STATS) state.stats[stat] = num(stats[stat], state.stats[stat], STAT_MAX);
+  for (const stat of BAR_STATS) {
+    const max = stat === 'xp' ? xpForNextLevel(state.nivel) : STAT_MAX;
+    state.stats[stat] = num(stats[stat], state.stats[stat], max);
+  }
   const affinity = (typeof r.afinidade === 'object' && r.afinidade !== null ? r.afinidade : {}) as Record<string, unknown>;
   for (const id of INSTRUMENT_IDS) {
     const saved = (typeof affinity[id] === 'object' && affinity[id] !== null ? affinity[id] : {}) as Record<string, unknown>;

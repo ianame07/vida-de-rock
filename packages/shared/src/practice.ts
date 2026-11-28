@@ -1,7 +1,7 @@
 // Prática musical e orbes (GDD seções 05 a 07). Os números marcados como "a validar" no GDD
 // ficam todos aqui, para o balanceamento não exigir mudança na lógica.
 import type { InstrumentId } from './instruments';
-import { BAR_STATS, CURRENCY_DEFS, STAT_DEFS, STAT_MAX, type BarStat, type PlayerState } from './player';
+import { BAR_STATS, CURRENCY_DEFS, STAT_DEFS, STAT_MAX, xpForNextLevel, type BarStat, type PlayerState } from './player';
 
 export const ORB_KINDS = [...BAR_STATS, 'dinheiro', 'especial'] as const;
 export type OrbKind = (typeof ORB_KINDS)[number];
@@ -37,8 +37,6 @@ export const PRACTICE = {
   /** Afinidade: 1 ponto oculto por segundo de prática; pontos totais para chegar a cada nível (1 a 5) — a validar. */
   affinityPerSecond: 1,
   affinityThresholds: [0, 300, 900, 2100, 4500],
-  /** XP necessário por nível do personagem — curva a definir no GDD. */
-  xpPerLevel: STAT_MAX,
 } as const;
 
 export interface OrbReward {
@@ -78,7 +76,13 @@ export function applyReward(player: PlayerState, orb: OrbReward): boolean {
   }
   let xp = player.stats.xp + orb.value;
   let leveled = false;
-  while (xp >= PRACTICE.xpPerLevel) { xp -= PRACTICE.xpPerLevel; player.nivel++; leveled = true; }
+  let target = xpForNextLevel(player.nivel);
+  while (xp >= target) {
+    xp -= target;
+    player.nivel++;
+    leveled = true;
+    target = xpForNextLevel(player.nivel);
+  }
   player.stats.xp = xp;
   return leveled;
 }
