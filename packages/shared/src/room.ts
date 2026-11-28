@@ -91,5 +91,5 @@ export const ANIMATIONS = { idle: { frames: 4, fps: 4 }, walk: { frames: 6, fps:
 export type AnimationName = keyof typeof ANIMATIONS;
 
 /** Opções fixas do menu em arco (GDD seção 08). "Praticar" e a ação do objeto próximo são contextuais. */
-export const ARC_MENU = ['Lojas', 'Baú', 'Música', 'Personalização', 'Agentes', 'Shows', 'Praticar'] as const;
+export const ARC_MENU = ['Lojas', 'Baú', 'Música', 'Shows', 'Agentes', 'Praticar', 'Personalização', 'Missões'] as const;
 export type ArcOption = (typeof ARC_MENU)[number];

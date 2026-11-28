@@ -1,6 +1,6 @@
 import {
   ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, instrumentLabel, instrumentStation, practiceSheet,
-  type AnimationName, type CharacterLook, type RoomObject, type RoomObjectId,
+  type AnimationName, type CharacterLook, type RoomObject,
 } from '@vida-musical/shared';
 import { loadEquippedAvatar } from '../avatar/compose';
 import { createAvatarRig, type AvatarRig } from '../avatar/rig';
@@ -12,6 +12,7 @@ import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
 import { loadPlayer, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
+import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
 import { ensureSession, fetchStatus } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
@@ -47,36 +48,7 @@ export function portraitFrom(frame: CanvasImageSource): string {
   return canvas.toDataURL();
 }
 
-const MENU_ICONS = {
-  Lojas: ['0111110', '1111111', '1010101', '1111111', '0100010', '0111010', '0111110'],
-  Baú: ['0111110', '1100011', '1111111', '1001001', '1000001', '1000001', '1111111'],
-  Música: ['0001111', '0001001', '0001001', '0001011', '0001011', '0111000', '0111000'],
-  Personalização: ['1100011', '1111111', '1101011', '0100010', '0100010', '0100010', '0111110'],
-  Agentes: ['0011100', '0011100', '0011100', '0000000', '0111110', '1101011', '1101011'],
-  Shows: ['0001000', '0001000', '1111111', '0111110', '0011100', '0110110', '0100010'],
-  Praticar: ['0000011', '0000110', '0001100', '0011000', '0111000', '1101000', '0110000'],
-} satisfies Record<(typeof ARC_MENU)[number], string[]>;
-
-const OBJECT_ICONS = {
-  porta: ['0111110', '0100010', '0100010', '0101010', '0100010', '0100010', '0111110'],
-  guitarra: MENU_ICONS.Praticar,
-  cama: ['0000000', '1000000', '1001110', '1111111', '1111111', '1000001', '0000000'],
-  abajur: ['0011100', '0111110', '0111110', '1111111', '0001000', '0001000', '0011100'],
-} satisfies Record<RoomObjectId, string[]>;
-
 type RoomActionAnimation = { kind: 'sleep' | 'wake' | 'lamp' | 'practice'; time: number };
-
-function pixelIcon(bitmap: readonly string[], color: string): HTMLCanvasElement {
-  const icon = h('canvas', { class: 'arc-icon', width: 7, height: 7, 'aria-hidden': true });
-  const ctx = ctx2d(icon);
-  ctx.fillStyle = color;
-  bitmap.forEach((row, y) => {
-    Array.from(row).forEach((pixel, x) => {
-      if (pixel === '1') ctx.fillRect(x, y, 1, 1);
-    });
-  });
-  return icon;
-}
 
 /** Quarto inicial — porte do protótipo jogável v0.1, ocupando toda a janela. */
 export const roomScene: Scene = (root, game) => {
@@ -294,6 +266,8 @@ export const roomScene: Scene = (root, game) => {
     const label = obj.id === 'abajur' && !lightOn ? 'Acender a luz' : obj.action;
     dialogTitle.textContent = `${obj.name} · ${label}`;
     dialogText.textContent = obj.id === 'abajur' && !lightOn ? 'Acenda o abajur para iluminar o quarto.' : obj.msg;
+    dialogOptions.classList.remove('mission-list');
+    dialogOptions.setAttribute('aria-label', 'Instrumentos de treino');
     dialogOptions.hidden = !obj.previewOptions?.length;
     dialogOptions.replaceChildren(...(obj.previewOptions ?? []).map((label) => h('li', { text: label })));
     dialogStatus.hidden = !obj.availability;
@@ -306,6 +280,27 @@ export const roomScene: Scene = (root, game) => {
       closeMenu();
       interactionAnimation = { kind: obj.id === 'cama' ? 'sleep' : obj.id === 'abajur' ? 'lamp' : 'practice', time: 0 };
     };
+    dialog.showModal();
+  }
+
+  function showMissions(): void {
+    const points = Object.values(player.afinidade).reduce((sum, affinity) => sum + affinity.pontos, 0);
+    const seconds = Math.min(60, Math.floor(points / PRACTICE.affinityPerSecond));
+    const mission = (title: string, progress: string) => h('li', {},
+      h('strong', { text: title }), h('span', { text: progress }));
+    dialogTitle.textContent = 'Missões';
+    dialogText.textContent = 'Primeiros passos na carreira musical';
+    dialogOptions.classList.add('mission-list');
+    dialogOptions.setAttribute('aria-label', 'Missões de carreira');
+    dialogOptions.replaceChildren(
+      mission('Pratique por um minuto', seconds >= 60 ? 'Concluída' : `${seconds} / 60 s`),
+      mission('Alcance o nível 2', player.nivel >= 2 ? 'Concluída' : `Nível ${player.nivel} / 2`),
+    );
+    dialogOptions.hidden = false;
+    dialogStatus.textContent = '';
+    dialogStatus.hidden = true;
+    dialogConfirm.hidden = true;
+    dialogClose.textContent = 'Voltar ao menu';
     dialog.showModal();
   }
 
@@ -411,7 +406,7 @@ export const roomScene: Scene = (root, game) => {
     if (menuControls) {
       const { obj, action, menu } = menuControls;
       arc.setAttribute('aria-label', `Menu de interação — ${obj.name}`);
-      menuObjectTitle.replaceChildren(pixelIcon(OBJECT_ICONS[obj.id], '#ffd27f'), obj.name);
+      menuObjectTitle.replaceChildren(interactionIcon(obj.id), obj.name);
       setMenuButton(menu, true);
       menuContext.replaceChildren(action, menu);
       arc.replaceChildren(menuObjectTitle, menuContext);
@@ -422,12 +417,13 @@ export const roomScene: Scene = (root, game) => {
 
     arc.setAttribute('aria-label', 'Menu de interação');
     const options = ARC_MENU.map((label) => {
-      const available = label === 'Personalização';
+      const available = label === 'Personalização' || label === 'Missões';
       const button = h('button', {
         type: 'button', class: 'arc-option',
         disabled: !available, title: available ? undefined : 'Ainda não implementado',
-      }, pixelIcon(MENU_ICONS[label], available ? '#ffd27f' : '#c4a495'), h('span', { text: label }));
-      if (available) button.onclick = () => game.go('creator');
+      }, interactionIcon(label), h('span', { text: label }));
+      if (label === 'Personalização') button.onclick = () => game.go('creator');
+      if (label === 'Missões') button.onclick = showMissions;
       return button;
     });
     arc.replaceChildren(...options);
