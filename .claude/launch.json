@@ -1,7 +1,42 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {"name": "vida-musical-web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173},
-    {"name": "vida-musical-web-alt", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--", "--port", "5174", "--strictPort", "--bypass-lock"], "port": 5174}
+    {
+      "name": "vida-musical-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "vida-musical-web-alt",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--",
+        "--port",
+        "5174",
+        "--strictPort",
+        "--bypass-lock"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "vida-musical-server",
+      "runtimeExecutable": "/Users/rafaelduarteamaral/.nvm/versions/node/v24.21.0/bin/node",
+      "runtimeArgs": [
+        "node_modules/tsx/dist/cli.mjs",
+        "watch",
+        "apps/server/src/index.ts"
+      ],
+      "port": 8787,
+      "env": {
+        "NODE_OPTIONS": "--disable-warning=ExperimentalWarning"
+      }
+    }
   ]
 }

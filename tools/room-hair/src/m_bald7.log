@@ -1330,3 +1330,63 @@ hook: PostToolUse
 hook: PostToolUse Completed
 hook: PostToolUse
 hook: PostToolUse Completed
+exec
+/bin/zsh -lc "perl -0pi -e 's/if\\("'!inside && old'"\\[0\\]>=oldBg\\[0\\]-7&&old\\[1\\]>=oldBg\\[1\\]-7&&old\\[2\\]>=oldBg\\[2\\]-7\\)continue;/if("'!inside '"\\&\\& old[0]>210){\\n      const hasHairNeighbor=[-5,-3,0,3,5].some(dy=>[-5,-3,0,3,5].some(dx=>pixel(original,ox+x+dx,oy+y+dy)[0]<145));\\n      if("'!hasHairNeighbor || Math.max(...old.map((value,index)=>Math.abs(value-oldBg[index])))<9)continue;'"\\n    }/; s/\\}else if\\(y<62\\)\\{/}else if(y<91 \\&\\& (i"'!==5||x-left>=8||y<70)){/; s/'"\\}else if\\(y>=83&&old\\[0\\]>215&&old\\[1\\]>142&&old\\[2\\]>94&&old\\[2\\]\\/old\\[1\\]<\\.79\\)\\{\\n      continue;//; s/const beyondEar=nearEar&&y>=earTop\\[i\\];/const templeMin=[81,79,79,83,80,83][i];\\n    const templeMax=[84,82,82,86,83,86][i];\\n    const sideburn=x>=templeMin\\&\\&x<=templeMax\\&\\&y>=earTop[i]+5\\&\\&y<=earTop[i]+22\\&\\&old[0]<158;\\n    const beyondEar=nearEar\\&\\&y>=earTop[i]\\&\\&"'!sideburn;/;'"' /tmp/room-bald7.cjs
+node /tmp/room-bald7.cjs finalize /tmp/room-bald7-preview3.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 976ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -i '' 's/scanLeft=y<64?54:y<72?37/scanLeft=y<55?54:y<64?45:y<72?37/' /tmp/room-bald7.cjs
+node /tmp/room-bald7.cjs finalize /tmp/room-bald7-ready.png
+magick /tmp/room-bald7-ready.png -crop 240x195+1148+623 +repage -scale 200% /tmp/room-bald7-drum-review.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 648ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "ls -l m_bald7.png
+magick identify /tmp/room-bald7-ready.png
+node <<'EOF'
+const {execFileSync}=require('child_process');
+const read=f=>execFileSync('magick',[f,'-depth','8','rgb:-'],{maxBuffer:8e6});
+const a=read('m_bald7_tpl.png'), b=read('/tmp/room-bald7-ready.png');
+const regions=[[175,120,172],[675,120,159],[1199,120,174],[175,632,173],[680,632,162],[1199,632,155]];
+const boxes=regions.map(()=>[Infinity,Infinity,-Infinity,-Infinity,0]);
+for(let y=0;y<1024;y++)for(let x=0;x<1536;x++){
+ const p=(y*1536+x)*3;
+ if(a[p]===b[p]&&a[p+1]===b[p+1]&&a[p+2]===b[p+2])continue;
+ const i=regions.findIndex(([l,t,h])=>x>=l&&x<l+205&&y>=t&&y<=t+h);
+ if(i<0)throw new Error('Change outside scalp region at '+x+','+y);
+ const box=boxes[i];
+ box[0]=Math.min(box[0],x);box[1]=Math.min(box[1],y);
+ box[2]=Math.max(box[2],x);box[3]=Math.max(box[3],y);box[4]++;
+}
+console.log(boxes);
+EOF
+cp /tmp/room-bald7-ready.png m_bald7.png
+cmp /tmp/room-bald7-ready.png m_bald7.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 104ms:
+ls: m_bald7.png: No such file or directory
+/tmp/room-bald7-ready.png PNG 1536x1024 1536x1024+0+0 8-bit sRGB 501504B 0.000u 0:00.001
+[
+  [ 180, 132, 367, 292, 17769 ],
+  [ 682, 124, 871, 279, 20388 ],
+  [ 1202, 134, 1393, 294, 18436 ],
+  [ 180, 644, 369, 805, 18180 ],
+  [ 690, 642, 879, 794, 19266 ],
+  [ 1209, 643, 1397, 787, 16493 ]
+]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [m_bald7.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/m_bald7.png>). I used the built-in image editor with both attachments to create six bald scalps, then composited the edits onto the original 1536×1024 sheet. I verified that pixels outside the six head edit regions match the source exactly.
+hook: Stop
+hook: Stop Completed
+tokens used
+66,110
+Saved [m_bald7.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/m_bald7.png>). I used the built-in image editor with both attachments to create six bald scalps, then composited the edits onto the original 1536×1024 sheet. I verified that pixels outside the six head edit regions match the source exactly.

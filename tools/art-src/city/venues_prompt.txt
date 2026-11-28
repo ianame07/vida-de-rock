@@ -1,0 +1,18 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as venues.png. Do not modify any other file.
+
+Attached images:
+1. ref_city.png — the art direction: a pixel-art map of a big Brazilian city (inspired by São Paulo) seen from high above, with orange tile-roof houses, apartment buildings with blue water tanks, trees, palm trees, purple jacarandá trees, paved sidewalks.
+2. style_room.png — a scene from our game. Match its pixel-art style exactly: chunky retro pixel art, flat colors, dark brown/near-black outlines, warm palette.
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells with NO gaps, NO borders between cells, NO text, NO labels, NO letters, NO numbers. Same high top-down camera as ref_city.png (nearly straight down, tiny 3/4 tilt so building fronts barely show), same scale as ref_city.png (a single house is about 70-90 px wide).
+
+Every cell is exactly ONE city block that fills the WHOLE cell edge to edge: the outer ring of the cell, about 20 px wide on all four sides, is a light beige paved sidewalk with a dark outline curb drawn exactly along the cell border, with slightly rounded corners. Outside that curb there is nothing (the game draws the streets between blocks). No streets, no asphalt, no cars driving, no crosswalks inside the cells. Keep the lighting and palette consistent across all six cells.
+
+Each cell is a block centered on one city venue, with a few trees, houses or small buildings around it to fill the block.
+Cells (left to right, top row then bottom row):
+1. Snack bar (lanchonete): a small burger joint with a red-and-white striped awning, a big burger-shaped sign on the roof, outdoor tables with umbrellas and a few people, orange-roof houses around it.
+2. Gym (academia): a wide modern gym building with a dark facade, a big glass front showing treadmills and weights inside, a dumbbell sign shape on the roof (no letters), wavy black-and-white mosaic sidewalk in front, apartment buildings around it.
+3. Skate park (pista de skate): a concrete skate bowl, quarter-pipe ramps, a grind rail and stairs, colorful graffiti walls (abstract shapes only, no letters), a few skaters, trees and benches around.
+4. Small square with a SMALL show stage: a cozy plaza with patterned paving, a small covered wooden stage with two amplifiers, a few people watching, benches, street lamps, trees.
+5. Square with a MEDIUM show stage: a stage with a metal roof truss, purple and yellow spotlights, a band playing, a crowd of people in front, trees around the plaza.
+6. Big festival square with a LARGE show stage: a huge stage with big truss towers, speaker stacks, purple stage lights and a big crowd filling the plaza, a large billboard with a guitarist silhouette (no letters), trees around.

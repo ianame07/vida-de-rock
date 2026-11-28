@@ -1077,3 +1077,360 @@ exec
 
 hook: PostToolUse
 hook: PostToolUse Completed
+codex
+The generated sheet has bald heads in all six frames. I’m aligning each scalp to the original face and checking the edges around the drumsticks, cymbals, and ears.
+exec
+/bin/zsh -lc "cat > /tmp/room-bald8-composite.js <<'EOF'
+const {execFileSync}=require('child_process');
+const width=1536, height=1024;
+const source='m_bald8_tpl.png';
+const generated='/Users/rafaelduarteamaral/.codex/generated_images/01a21ec0-9188-7e42-9e62-6364ea5c5ec7/exec-c3d54ede-91ce-42fc-b99f-abf537d0058c.png';
+function read(path) {
+  return execFileSync('magick',[path,'-alpha','off','-depth','8','rgb:-'],{maxBuffer:10000000});
+}
+function at(x,y){return (y*width+x)*3;}
+const original=read(source), donor=read(generated), output=Buffer.from(original);
+const frames=[
+  {left:201,right:355, top:155, bottom:286, ear:242,rightDx:2, leftDx:10, shiftY:0, wall:[390,414],
+    mask:[[190,134],[375,134],[377,250],[358,251],[356,240],[342,234],[330,232],[314,231],[304,228],[285,229],[273,234],[267,249],[267,272],[253,279],[249,267],[249,251],[228,250],[222,255],[224,279],[237,288],[239,297],[225,293],[209,285],[199,277],[195,254],[188,249],[176,248],[174,239],[181,223],[186,213],[179,206],[185,186]]},
+  {left:706,right:855, top:157, bottom:286, ear:241,rightDx:0,leftDx:3,shiftY:1, wall:[930,947],
+    mask:[[718,128],[879,128],[880,262],[862,262],[853,251],[837,246],[822,241],[804,243],[781,248],[768,254],[762,278],[749,278],[741,265],[740,251],[726,249],[716,251],[713,263],[704,268],[688,261],[683,253],[684,239],[678,222],[664,206],[670,196],[682,198],[687,194],[681,187],[676,178],[695,154]]},
+  {left:1214,right:1369, top:157, bottom:285, ear:244,rightDx:-1,leftDx:1,shiftY:1, wall:[1452,1473],
+    mask:[[1184,126],[1385,126],[1388,265],[1367,265],[1352,251],[1335,246],[1313,246],[1299,249],[1283,247],[1272,258],[1271,280],[1255,285],[1250,269],[1248,254],[1234,254],[1227,258],[1229,275],[1244,285],[1242,291],[1226,285],[1217,279],[1208,267],[1197,260],[1194,250],[1191,236],[1180,218],[1180,181]]},
+  {left:201,right:351, top:668, bottom:799, ear:753,rightDx:0,leftDx:8,shiftY:-1, wall:[422,443],
+    mask:[[169,648],[369,648],[372,763],[353,765],[342,750],[330,743],[310,744],[294,742],[279,745],[269,755],[267,778],[257,782],[253,773],[251,764],[232,764],[225,769],[227,789],[240,798],[239,806],[221,805],[207,798],[194,790],[177,788],[166,752],[168,708]]},
+  {left:710,right:865, top:667, bottom:786, ear:747,rightDx:1,leftDx:10,shiftY:1, wall:[907,931],
+    mask:[[680,650],[891,650],[891,744],[873,753],[864,759],[850,750],[834,740],[818,737],[799,737],[783,739],[770,742],[763,755],[765,776],[756,779],[747,769],[744,758],[731,758],[724,763],[722,777],[733,788],[732,794],[715,794],[704,789],[700,780],[696,774],[686,760],[680,742],[680,719]]},
+  {left:1230,right:1375, top:661, bottom:763, ear:731,rightDx:-6,leftDx:13,shiftY:-1, wall:[1450,1478],
+    mask:[[1193,650],[1405,650],[1406,745],[1378,752],[1363,748],[1354,742],[1339,742],[1324,741],[1310,740],[1298,740],[1287,743],[1284,756],[1271,762],[1265,752],[1263,742],[1250,737],[1239,741],[1235,752],[1239,763],[1234,768],[1221,765],[1214,758],[1200,748],[1194,736],[1193,702]]},
+];
+function inside(x,y,polygon) {
+  let hit=false;
+  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+    const [xi,yi]=polygon[i], [xj,yj]=polygon[j];
+    if((yi>y)"'!=(yj>y) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) hit=!hit;
+  }
+  return hit;
+}
+function wallColor(x,y, frame) {
+  const [wallX0,wallX1]=frame.wall;
+  const period=wallX1-wallX0;
+  const sx=wallX0+(x%period), low=at(sx,y);
+  return original.subarray(low,low+3);
+}
+for(const frame of frames) {
+  const {left,right,top,bottom,ear,rightDx,leftDx,shiftY,mask}=frame;
+  const startX=Math.min(...mask.map(p=>p[0]));
+  const endX=Math.max(...mask.map(p=>p[0]));
+  const startY=Math.min(...mask.map(p=>p[1]));
+  const endY=Math.max(...mask.map(p=>p[1]));
+  for(let y=startY;y<=endY;y++) {
+    const gy=y-shiftY;
+    let lo=right+1, hi=left-1;
+    if(gy>=top&&gy<=bottom){
+      for(let gx=left;gx<=right;gx++) {
+        if(donor[at(gx,gy)]<130) {
+          lo=Math.min(lo,gx);
+          hi=Math.max(hi,gx);
+        }
+      }
+      lo-=2;
+      hi+=2;
+    }
+    for(let x=startX;x<=endX;x++){
+      if(!inside(x+0.5,y+0.5,mask)) continue;
+      const i=at(x,y);
+      const isBright=original[i]>218&&original[i+1]>135&&original[i+2]>88;
+      const taper=Math.max(0,Math.min(1,(gy-top)/(ear-top)));
+      const dx=rightDx+(leftDx*taper-rightDx)*Math.max(0,Math.min(1,(right-x)/(right-left)));
+      const gx=Math.round(x-dx);
+      const j=at(gx,gy);
+      const isDonorScalp=gx>=lo&&gx<=hi;
+      if(isDonorScalp){
+        // Keep scalp color through the fringe without copying the donor'"'s facial features.
+        const inner=gx>=lo+12&&gx<=hi-10;
+        if(inner && gy>=ear-21 && donor[j]<213 && gx>(left+right)/2-25){
+          const k=at(gx,gy-32);
+          donor.copy(output,i,k,k+3);
+        } else {
+          donor.copy(output,i,j,j+3);
+        }
+      } else if("'!isBright) {
+        const wall=wallColor(x,y,frame);
+        if(wall[0]>211&&wall[1]>129) wall.copy(output,i);
+        else donor.copy(output,i,j,j+3);
+      }
+    }
+  }
+}
+execFileSync('"'magick',['-size',"'`${width}x${height}`,'"'-depth','8','rgb:-','PNG24:'+process.argv[2]],{input:output});
+EOF
+node /tmp/room-bald8-composite.js /tmp/room-bald8-preview.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+2026-11-27T20:47:08.321883Z ERROR codex_core::tools::router: error=unable to locate image at `/tmp/room-bald8-preview.png`: No such file or directory (os error 2)
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "sed -i '' '/"'^execFileSync.*PNG24/c'"\\
+require(\"fs\").writeFileSync(\"/tmp/room-bald8-preview.rgb\",output);\\
+execFileSync(\"magick\",[\"-size\",\"1536x1024\",\"-depth\",\"8\",\"rgb:/tmp/room-bald8-preview.rgb\",\"PNG24:\"+process.argv[2]]);
+' /tmp/room-bald8-composite.js
+node /tmp/room-bald8-composite.js /tmp/room-bald8-preview.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 499ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc 'node /tmp/room-bald8-grid.js /tmp/room-bald8-preview.png' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 521ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat > /tmp/room-bald8-detail.js <<'EOF'
+const {execFileSync}=require('child_process');
+const srcs=['m_bald8_tpl.png','/tmp/room-bald8-preview.png'];
+const crops=[[147,132,237,185],[636,130,250,190],[1178,127,216,185],[166,644,213,183],[678,651,215,160],[1191,650,222,143]];
+const files=crops.map(([x,y,w,h],i)=>{
+  const out='/tmp/room-bald8-detail-'+i+'.png';
+  execFileSync('magick',[...srcs.flatMap(src=>['(',src,'-crop',"'`${w}x${h}+${x}+${y}`,'"'+repage',')']),'+append','-filter','point','-resize','150%',out]);
+  return out;
+});
+EOF
+node /tmp/room-bald8-detail.js
+magick m_bald8_tpl.png -format '%[pixel:p{400,155}] %[pixel:p{332,149}] %[pixel:p{333,146}] %[pixel:p{332,143}] %[pixel:p{396,250}] %[pixel:p{900,133}]' info:" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 348ms:
+srgb(241,180,129) srgb(138,97,74) srgb(135,88,66) srgb(240,178,128) srgb(241,179,130) srgb(240,179,129)
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const fs=require('fs'); const p='/tmp/room-bald8-composite.js';
+let s=fs.readFileSync(p,'utf8');
+s=s.replace('for(const frame of frames) {','''const browY=[222,232,233,729,725,739];
+const sourceBrows=[
+  [[277,231,307,243],[326,233,350,242]],
+  [[770,247,808,263],[835,248,857,263]],
+  [[1276,247,1313,263],[1329,246,1358,264]],
+  [[273,744,308,755],[326,744,346,756]],
+  [[775,738,806,751],[834,739,859,750]],
+  [[1274,740,1318,757],[1336,740,1363,758]],
+];
+for(const [frameIndex,frame] of frames.entries()) {'''.replaceAll(\"'''\",\"\"));
+EOF" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 0ms:
+[stdin]:3
+s=s.replace('for(const frame of frames) {','''const browY=[222,232,233,729,725,739];
+                                           ^^
+
+SyntaxError: missing ) after argument list
+    at makeContextifyScript (node:internal/vm:185:14)
+    at node:internal/process/execution:107:22
+    at [stdin]-wrapper:6:24
+    at runScript (node:internal/process/execution:101:62)
+    at evalScript (node:internal/process/execution:133:3)
+    at node:internal/main/eval_stdin:32:5
+    at ReadStream.<anonymous> (node:internal/process/execution:234:5)
+    at ReadStream.emit (node:events:524:28)
+    at endReadableNT (node:internal/streams/readable:1698:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:82:21)
+
+Node.js v20.19.6
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const fs=require('fs'); const p='/tmp/room-bald8-composite.js';
+let s=fs.readFileSync(p,'utf8');
+s=s.replace('for(const frame of frames) {',"'`const browY=[222,232,233,729,725,739];
+const sourceBrows=[
+  [[277,231,307,243],[326,233,347,242]],
+  [[770,248,809,263],[836,251,853,262]],
+  [[1276,248,1313,263],[1329,250,1353,263]],
+  [[273,744,308,755],[326,745,345,755]],
+  [[775,739,807,751],[835,739,857,750]],
+  [[1274,740,1318,757],[1336,740,1363,758]],
+];
+for(const [frameIndex,frame] of frames.entries()) {`);
+s=s.replace('"'const isBright=original[i]>218&&original[i+1]>135&&original[i+2]>88;',"'`const wall=wallColor(x,y,frame);
+      const isWall=wall[0]>215 && Math.max(...[0,1,2].map(c=>Math.abs(original[i+c]-wall[c])))<10;
+      const isBrow=sourceBrows[frameIndex].some(([x0,y0,x1,y1])=>x>=x0&&x<=x1&&y>=y0&&y<=y1);
+      if(isBrow && original[i]<175) continue;
+      // Copy the revealed drumstick and raised wrist directly from the registered edit.
+      if((frameIndex===1 && x<707 && y>=163 && y<=267) ||
+         (frameIndex===0 && x<=209 && y>=220 && y<=286) ||
+         (frameIndex===2 && x<1218 && y>=251 && y<=280)){
+        const k=at(x,y);
+        if(!isWall || donor[k]<180) donor.copy(output,i,k,k+3);
+        continue;
+      }`);
+s=s.replace('"'const inner=gx>=lo+12&&gx<=hi-10;\\n        if(inner && gy>=ear-21 && donor[j]<213 && gx>(left+right)/2-25){\\n          const k=at(gx,gy-32);\\n          donor.copy(output,i,k,k+3);',"'`const inner = gx>=lo+10 && gx<=hi-7;
+        const browZone=gy>=browY[frameIndex] && gx>(left+right)/2-24;
+        if(inner && browZone){
+          const skinX=Math.max(left+34, Math.min(right-25,gx));
+          const skinY=Math.min(gy-20,browY[frameIndex]-15);
+          const k=at(skinX,skinY);
+          donor.copy(output,i,k,k+3);`);
+s=s.replace('"'} else if("'!isBright) {'"\\n        const wall=wallColor(x,y,frame);','} else if("'!isWall) {'"');
+fs.writeFileSync(p,s);
+EOF
+node /tmp/room-bald8-composite.js /tmp/room-bald8-preview.png
+node /tmp/room-bald8-detail.js" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 799ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const {execFileSync}=require('child_process');
+for(const src of ['m_bald8_tpl.png','/tmp/room-bald8-preview.png']){
+  const s=execFileSync('magick',[src,'-depth','8','rgb:-'],{maxBuffer:8000000});
+  for(let y=728;y<=768;y+=2){let out='';for(let x=1216;x<=1280;x+=2){const i=(1536*y+x)*3;out+=s[i]<86?'#':s[i]<185?'h':s[i+1]<169?'s':'.'}console.log(y,out)}
+}
+EOF" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 64ms:
+728 #################################
+730 #################################
+732 #################################
+734 #################################
+736 ################################.
+738 #############################h#h.
+740 ###########.....h############s...
+742 ##########h......ss##########s...
+744 #########s.........#########.....
+746 #########s.....s...#########.....
+748 h########s....sss..########h.....
+750 .########s....ssss.h#######h.....
+752 #########s...sssssss.h#####......
+754 #########s....ssssss.h#####......
+756 hhhh#####hhs...sss...######......
+758 ...sh######h.....s...hhhhhh......
+760 .....h######hs...................
+762 ......#######hs..................
+764 shhhhhh#############h............
+766 ####################h............
+768 ####################h.s..........
+728 .............####sssss...........
+730 .............#########s..........
+732 .............#########...........
+734 ............h#############.......
+736 ............##############.......
+738 ............#######..h####.......
+740 ................h###########h....
+742 .................ss##########....
+744 ...................##########....
+746 ...............s...##########....
+748 ..............sss..#####.####....
+750 ..............ssss.h#########....
+752 .............sssssss.h#######....
+754 ..............ssssss.h#######....
+756 ...........s...sss...########....
+758 ...........h.....s...hhhhhhhs....
+760 ...........#hs...................
+762 ............#hs..................
+764 sh.........#########h............
+766 ######....##########h............
+768 ####################h.s..........
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "node - <<'EOF'
+const fs=require('fs'); const p='/tmp/room-bald8-composite.js';
+let s=fs.readFileSync(p,'utf8').replace('x<=209 && y>=220','x<=200 && y>=220').replace('if("'!inside(x+0.5,y+0.5,mask)) continue;'"',"'`if(!inside(x+0.5,y+0.5,mask)) continue;
+      if(frameIndex===5 && y>=764 && x<1240) continue;`);
+s=s.replace('"'require(\"fs\").writeFileSync',"'`// Remove small disconnected hair-edge clusters outside the main silhouettes.
+const edgeCleanups=[
+  [1,855,250,867,263],
+  [3,191,777,225,799],
+  [4,684,758,707,781],
+  [5,1366,747,1381,755],
+];
+for(const [index,x0,y0,x1,y1] of edgeCleanups){
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
+    const i=at(x,y), wall=wallColor(x,y,frames[index]);
+    if(wall[0]>215 && donor[i]>220 && output[i]<215) wall.copy(output,i);
+  }
+}
+// Reconnect the donor ear contour around the source ear in the lowered pose.
+for(let y=739;y<=761;y++) for(let x=1229;x<=1248;x++){
+  const j=at(x-10,y), i=at(x,y);
+  const visibleEar = original[i]>192 && original[i+1]<original[i]-61;
+  if(!visibleEar && donor[j]<170) donor.copy(output,i,j,j+3);
+}
+require("fs").writeFileSync`);
+fs.writeFileSync(p,s);
+EOF
+node /tmp/room-bald8-composite.js /tmp/room-bald8-preview.png
+node /tmp/room-bald8-detail.js' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 753ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cp /tmp/room-bald8-preview.png m_bald8.png
+node - <<'EOF'
+const {execFileSync}=require('child_process');
+const read=path=>execFileSync('magick',[path,'-depth','8','rgb:-'],{maxBuffer:10000000});
+const old=read('m_bald8_tpl.png'), out=read('m_bald8.png');
+if(old.length"'!==1536*1024*3||out.length!==old.length) throw Error('"'Unexpected dimensions');
+const windows=[[174,134,378,298],[663,128,880,279],[1179,126,1388,292],[166,648,372,807],[680,650,891,795],[1193,650,1406,769]];
+const counts=windows.map(()=>0);
+for(let y=0;y<1024;y++)for(let x=0;x<1536;x++){
+ const i=(1536*y+x)*3;
+ if(old[i]===out[i]&&old[i+1]===out[i+1]&&old[i+2]===out[i+2])continue;
+ const region=windows.findIndex(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d);
+ if(region<0)throw Error('Unexpected pixel change at '+x+','+y);
+ counts[region]++;
+}
+if(counts.some(count=>count===0))throw Error('Missing edited frame');
+console.log('Changed pixel counts by frame',counts);
+EOF
+magick identify m_bald8.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 65ms:
+Changed pixel counts by frame [ 17923, 20715, 21399, 18401, 15630, 15269 ]
+m_bald8.png PNG 1536x1024 1536x1024+0+0 8-bit sRGB 516086B 0.000u 0:00.000
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [m_bald8.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/m_bald8.png>). I used the built-in image editor to make the character bald in all six frames, then composited the edits onto the original 1536 × 1024 sheet. I verified that pixels outside the six head regions match the source exactly.
+hook: Stop
+hook: Stop Completed
+tokens used
+59,032
+Saved [m_bald8.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/m_bald8.png>). I used the built-in image editor to make the character bald in all six frames, then composited the edits onto the original 1536 × 1024 sheet. I verified that pixels outside the six head regions match the source exactly.

@@ -1,16 +1,19 @@
 import {
   ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, instrumentLabel, practiceSheet,
-  type AnimationName, type RoomObject, type RoomObjectId, type Sex,
+  type AnimationName, type CharacterLook, type RoomObject, type RoomObjectId,
 } from '@vida-musical/shared';
 import { loadEquippedAvatar } from '../avatar/compose';
 import { createAvatarRig, type AvatarRig } from '../avatar/rig';
-import { loadRecolored, lookPalette, type Palette } from '../avatar/recolor';
+import { loadLookArt } from '../avatar/look-art';
+import { lookPalette, type Palette } from '../avatar/recolor';
 import { loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
 import { loadPlayer, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
+import { createDestinationDialog } from '../ui/destinations';
+import { ensureSession, fetchStatus } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { createPractice, type Practice } from './practice';
 import {
@@ -25,19 +28,19 @@ const BRAKING = 1750;
 // Distância percorrida num ciclo completo da caminhada desenhada (6 quadros a 8 fps na velocidade normal).
 const WALK_CYCLE = (ROOM.walkSpeed * ANIMATIONS.walk.frames) / ANIMATIONS.walk.fps;
 
-type Frames = Record<AnimationName, CanvasImageSource[]>;
+export type Frames = Record<AnimationName, CanvasImageSource[]>;
 
 /** Quadros desenhados à mão (512×512) do personagem: parado e caminhando. */
-async function loadFrames(sex: Sex, palette: Palette): Promise<Frames> {
-  const set = sex === 'masculina' ? 'm' : 'f';
+export async function loadFrames(look: CharacterLook, palette: Palette): Promise<Frames> {
+  const set = look.sex === 'masculina' ? 'm' : 'f';
   const load = (anim: AnimationName): Promise<CanvasImageSource[]> =>
-    Promise.all(Array.from({ length: ANIMATIONS[anim].frames }, (_, i) => loadRecolored(`character/${set}/${anim}_${i}.png`, sex, palette)));
+    Promise.all(Array.from({ length: ANIMATIONS[anim].frames }, (_, i) => loadLookArt(`character/${set}/${anim}_${i}.png`, look, palette)));
   const [idle, walk] = await Promise.all([load('idle'), load('walk')]);
   return { idle, walk };
 }
 
 /** Retrato do HUD: a cabeça recortada do primeiro quadro parado, já com as cores escolhidas. */
-function portraitFrom(frame: CanvasImageSource): string {
+export function portraitFrom(frame: CanvasImageSource): string {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 96;
   ctx2d(canvas).drawImage(frame, 160, 28, 192, 192, 0, 0, 96, 96);
@@ -79,8 +82,10 @@ function pixelIcon(bitmap: readonly string[], color: string): HTMLCanvasElement 
 export const roomScene: Scene = (root, game) => {
   const saved = game.character;
   // No quarto o personagem usa a arte original detalhada (quadros desenhados à mão), que existe
-  // apenas com a roupa clássica de cada sexo; as peças do criador ainda não têm animação própria.
+  // apenas com a roupa clássica de cada sexo; as roupas do criador ainda não têm animação própria.
   const look = { ...classicLook(saved?.sex ?? 'masculina'), mirror: saved?.mirror ?? false };
+  // Cabelo e rosto escolhidos são encaixados na cabeça de cada quadro (ver avatar/look-art).
+  const artLook: CharacterLook = saved ? { ...look, hair: saved.hair, hairColor: saved.hairColor, face: saved.face, skin: saved.skin } : look;
   const set = look.sex === 'masculina' ? 'm' : 'f';
   // As cores escolhidas no criador (pele, cabelo e roupas) são aplicadas sobre a arte detalhada.
   const palette = lookPalette(saved ?? look);
@@ -171,6 +176,11 @@ export const roomScene: Scene = (root, game) => {
   }, dialogTitle, dialogText, dialogOptions, dialogStatus,
   h('div', { class: 'room-info-actions' }, dialogClose, dialogConfirm));
   dialogClose.onclick = () => dialog.close();
+  // Porta: janela "Para onde você quer ir?". Fechar ou voltar mantém o jogador no quarto.
+  const destinations = createDestinationDialog(game.character?.nome ?? '', (trip) => {
+    game.trip = trip;
+    game.go('city');
+  });
 
   const touchButton = (label: string, aria: string): HTMLButtonElement => h('button', { type: 'button', 'aria-label': aria, text: label });
   const left = touchButton('◀', 'Andar para a esquerda');
@@ -190,7 +200,7 @@ export const roomScene: Scene = (root, game) => {
     h('div', { class: 'touch touch-act' }, interact),
     fullscreen,
   );
-  const screen = h('div', { class: 'room-screen' }, stage, dialog);
+  const screen = h('div', { class: 'room-screen' }, stage, dialog, destinations.el);
 
   const nearest = (): RoomObject | undefined => objects.find((o) => Math.abs(x - o.x) < ROOM.interactRange);
 
@@ -271,8 +281,13 @@ export const roomScene: Scene = (root, game) => {
   }
 
   function showObjectInfo(obj: RoomObject): void {
-    if (interactionAnimation || sleeping || practice || dialog.open) return;
+    if (interactionAnimation || sleeping || practice || dialog.open || destinations.el.open) return;
     keys.clear();
+    if (obj.id === 'porta') {
+      closeMenu();
+      destinations.open();
+      return;
+    }
     const label = obj.id === 'abajur' && !lightOn ? 'Acender a luz' : obj.action;
     dialogTitle.textContent = `${obj.name} · ${label}`;
     dialogText.textContent = obj.id === 'abajur' && !lightOn ? 'Acenda o abajur para iluminar o quarto.' : obj.msg;
@@ -282,7 +297,7 @@ export const roomScene: Scene = (root, game) => {
     dialogStatus.textContent = obj.availability ?? '';
     dialogClose.textContent = menuOpen ? 'Voltar às opções' : 'Voltar ao quarto';
     dialogConfirm.textContent = label;
-    dialogConfirm.hidden = obj.id === 'porta' || (obj.id === 'guitarra' && !playSheet);
+    dialogConfirm.hidden = obj.id === 'guitarra' && !playSheet;
     dialogConfirm.onclick = () => {
       dialog.close();
       closeMenu();
@@ -382,7 +397,7 @@ export const roomScene: Scene = (root, game) => {
   function toggleMenu(): void {
     if (sleeping) return wakeUp();
     if (practice) return stopPractice();
-    if (!rig || !frames || dialog.open || interactionAnimation) return;
+    if (!rig || !frames || dialog.open || destinations.el.open || interactionAnimation) return;
     if (menuOpen) return closeMenu(true);
     keys.clear();
     menuOpen = true;
@@ -443,7 +458,7 @@ export const roomScene: Scene = (root, game) => {
     } else if (!sleeping) {
       const left = keys.has('a') || keys.has('arrowleft');
       const right = keys.has('d') || keys.has('arrowright');
-      const blocked = menuOpen || dialog.open;
+      const blocked = menuOpen || dialog.open || destinations.el.open;
       const direction = blocked ? 0 : Number(right) - Number(left);
       if (blocked) velocity = 0;
       advanceWalk(dt, direction * ROOM.walkSpeed);
@@ -510,7 +525,8 @@ export const roomScene: Scene = (root, game) => {
   }
 
   window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Com a janela de destinos aberta, as teclas são dela (digitar, setas, Esc).
+    if (e.ctrlKey || e.metaKey || e.altKey || destinations.el.open) return;
     const k = e.key.toLowerCase();
     if (k === 'escape') {
       // Em tela cheia o navegador usa o Esc para sair; aqui ele só fecha menu e diálogo.
@@ -558,8 +574,8 @@ export const roomScene: Scene = (root, game) => {
   const observer = new ResizeObserver(resize);
   observer.observe(stage);
   resize();
-  Promise.all([loadImage(ROOM.background), loadFrames(look.sex, palette),
-    loadRecolored(ROOM.bedAnimation.sheet[set], look.sex, palette), loadRecolored(ROOM.lampAnimation.sheet[set], look.sex, palette),
+  Promise.all([loadImage(ROOM.background), loadFrames(artLook, palette),
+    loadLookArt(ROOM.bedAnimation.sheet[set], artLook, palette), loadLookArt(ROOM.lampAnimation.sheet[set], artLook, palette),
     loadImage(INSTRUMENT_ART.sheet), loadEquippedAvatar(look)])
     .then(([image, loaded, sheet, lamp, instruments]) => {
       if (signal.aborted) return;
@@ -573,12 +589,17 @@ export const roomScene: Scene = (root, game) => {
       refreshHud();
     })
     .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); });
-  loadRecolored(practiceSheet(set, instrument), look.sex, palette)
+  loadLookArt(practiceSheet(set, instrument), artLook, palette)
     .then((sheet) => { if (!signal.aborted) { playSheet = sheet; ampLed = findAmpLed(sheet); } })
     .catch(() => undefined); // Sem a arte de tocar, o botão Praticar não aparece.
   raf = requestAnimationFrame(loop);
+  // Se o jogador saiu e ainda não voltou (viagem em andamento ou fora de casa), retoma na cidade.
+  ensureSession(game.character?.nome ?? '').then(fetchStatus)
+    .then((s) => { if (!signal.aborted && (s.trip || s.location)) game.go('city'); })
+    .catch(() => undefined); // Sem servidor o quarto funciona normalmente.
 
   return () => {
+    destinations.close();
     savePlayer(player);
     cancelAnimationFrame(raf);
     events.abort();

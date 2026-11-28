@@ -1,7 +1,6 @@
 """Calcula, para cada quadro do quarto, onde a cabeça está em relação ao boneco do criador.
 
-Compara a cabeça do quadro parado idle_0 (mesma posição do corpo base do criador) com cada
-quadro, pela cor, e acha escala, rotação e deslocamento. O jogo usa essa
+Compara a cabeça careca do corpo base do criador com a de cada quadro careca, pela cor, e acha escala, rotação e deslocamento. O jogo usa essa
 transformação para desenhar o cabelo e o rosto escolhidos por cima do quadro careca.
 
 O rosto escolhido só é desenhado nos quadros em que o boneco está acordado (não deitado na cama).
@@ -21,6 +20,10 @@ ASSETS = ROOT / 'apps/web/public/assets'
 SRC = Path(__file__).resolve().parent / 'src'
 OUT = ROOT / 'packages/shared/src/head-poses.ts'
 HAIR, SKIN = 2, 1
+NECK = 10  # linhas de pescoço acima da gola que ficam fora da referência
+WIDE_RETRY = 120  # diferença média de cor acima da qual o encaixe é considerado ruim
+SCALP_RETRY = 140  # acima disso o rosto não serve de referência: usa só o topo da cabeça
+SCALP_ROWS = 30
 SCENE_SCALE = 256 / 384  # boneco 512 desenhado a 256 px num recorte de 384 px mostrado em 512
 
 
@@ -30,17 +33,25 @@ def load_mask(path, cell):
 
 
 def load_rgb(path, cell):
-    img = Image.open(ASSETS / path).convert('RGBA').crop((cell * 512, 0, cell * 512 + 512, 512))
+    """Quadro careca (gerado por assemble-bald.py): a cabeça sem cabelo é rígida e fácil de achar."""
+    img = Image.open(ASSETS / path.replace('.png', '.bald.png')).convert('RGBA').crop((cell * 512, 0, cell * 512 + 512, 512))
     return np.asarray(img).astype(np.float32)
 
 
+SEXES = {'m': 'masculina', 'f': 'feminina'}
+
+
 def head_reference(s):
-    """Cabeça do idle_0 (cabelo, pele do rosto e contorno acima da roupa)."""
-    rgba = load_rgb(f'character/{s}/idle_0.png', 0)
+    """Cabeça careca do corpo base do criador, acima da gola da roupa do idle_0."""
+    rgba = np.asarray(Image.open(ASSETS / f'avatar/{SEXES[s]}/base/corpo.png').convert('RGBA')).astype(np.float32)
     mp = load_mask(f'character/{s}/idle_0.png', 0)
-    clothes_top = np.where(np.isin(mp, [3, 4]))[0].min()
-    mask = (rgba[..., 3] > 0)
-    mask[clothes_top:] = False
+    # Primeira linha com roupa de verdade: o mapa pode ter pixels soltos de roupa no meio do
+    # cabelo, e um deles já cortou a referência a uma fatia do topo da careca (giro errado).
+    clothes = np.isin(mp, [3, 4]).sum(1)
+    clothes_top = int(np.where(clothes >= 20)[0][0])
+    mask = rgba[..., 3] > 0
+    # Fica só a cabeça: o pescoço acompanha o tronco, não o giro da cabeça.
+    mask[clothes_top - NECK:] = False
     return rgba[..., :3], mask
 
 
@@ -146,6 +157,22 @@ def main():
             score, sc, t, c0, c1 = fit(ref_rgb, ref_mask, load_rgb(path, c), hf,
                                        np.array([med - 0.02, med, med + 0.02]), angle_range(path, c))
             lying = 'bed_sleep' in path
+            # Encaixe ruim fora da cama: a cabeça pode estar mais inclinada que o normal (rindo
+            # para trás no teclado). Tenta giros maiores e só troca se melhorar bastante.
+            if score > WIDE_RETRY and not lying:
+                wide = fit(ref_rgb, ref_mask, load_rgb(path, c), hf,
+                           np.array([med - 0.02, med, med + 0.02]), np.arange(-33, 34, 3))
+                if wide[0] < 0.85 * score:
+                    score, sc, t, c0, c1 = wide
+            # Ainda muito ruim: o rosto do quadro não parece o da referência (cabeça jogada para
+            # trás, boca aberta). Encaixa só pelo topo da careca, que não muda com a expressão.
+            # Esse encaixe erra o giro em cabeças normais, por isso só vale como último recurso.
+            if score > SCALP_RETRY and not lying:
+                scalp = ref_mask.copy()
+                scalp[np.where(ref_mask.any(1))[0].min() + SCALP_ROWS:] = False
+                _, sc, t, c0, c1 = fit(ref_rgb, scalp, load_rgb(path, c), hf,
+                                       np.array([med - 0.04, med - 0.02, med]), np.arange(-33, 34, 3))
+                report.append(f'  {key}#{c}: encaixe pelo topo da cabeça')
             key = path.replace('.png', '')
             poses[sex].setdefault(key, [])
             while len(poses[sex][key]) <= c:

@@ -1,0 +1,24 @@
+{
+  "name": "@vida-musical/server",
+  "version": "0.0.0",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "test": "node --disable-warning=ExperimentalWarning --import tsx --test test/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/websocket": "^11.3.7",
+    "@vida-musical/shared": "*",
+    "fastify": "^5.12.8",
+    "tsx": "^4.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/ws": "^8.18.1",
+    "typescript": "^7.0.2"
+  }
+}

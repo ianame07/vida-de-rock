@@ -24,8 +24,9 @@ export function loadLookArt(path: string, look: CharacterLook, palette: Palette)
       .then(([bald]) => {
         const { hair, face } = headLayers(look);
         const canvas = document.createElement('canvas');
-        canvas.width = (bald as HTMLCanvasElement).width;
-        canvas.height = (bald as HTMLCanvasElement).height;
+        const size = bald as HTMLImageElement | HTMLCanvasElement;
+        canvas.width = size.width;
+        canvas.height = size.height;
         const ctx = ctx2d(canvas);
         ctx.drawImage(bald, 0, 0);
         ctx.imageSmoothingEnabled = true;

@@ -1,0 +1,187 @@
+// Desenho da cidade vista de cima: gramado, ruas, quadras (arte do Codex), casas dos jogadores e carros.
+import {
+  BLOCK, BLOCK_ART, LOT_RECTS, PITCH, ROAD, blockOrigin, roadSegments, positionOnRoute,
+  type City, type Point, type Trip,
+} from '@vida-musical/shared';
+import { assetUrl, loadImage } from '../core/assets';
+
+export interface CityArt {
+  blocks: HTMLImageElement;
+  venues: HTMLImageElement;
+  houses: HTMLImageElement;
+  cars: HTMLImageElement;
+  carW: number;
+  carH: number;
+  /** Comprimento médio do carro de lado dentro do quadro da arte. */
+  carLength: number;
+  grass: CanvasPattern | null;
+}
+
+/** Comprimento do carro de lado no mapa, em pixels do mundo (a rua tem 128 de largura). */
+const CAR_LENGTH = 148;
+
+let artPromise: Promise<CityArt> | null = null;
+export function loadCityArt(): Promise<CityArt> {
+  artPromise ??= (async () => {
+    const [blocks, venues, houses, cars, meta] = await Promise.all([
+      loadImage('city/blocks.png'), loadImage('city/venues.png'), loadImage('city/houses.png'), loadImage('city/cars.png'),
+      fetch(assetUrl('city/cars.json')).then((r) => r.json() as Promise<{ frameWidth: number; frameHeight: number; length: number }>),
+    ]);
+    return { blocks, venues, houses, cars, carW: meta.frameWidth, carH: meta.frameHeight, carLength: meta.length, grass: null };
+  })();
+  return artPromise;
+}
+
+// Paleta das ruas, tirada da referência e do contorno do quarto.
+const ASPHALT = '#59535d';
+const ASPHALT_DARK = '#4a4450';
+const OUTLINE = '#2a1d22';
+const LINE_YELLOW = '#f0bf45';
+const CROSSWALK = '#ece2cf';
+const GRASS = '#86b23c';
+
+/** Textura de grama em pixel art (tufos claros e escuros num ladrilho 32×32, ampliado 4×). */
+function grassPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 128;
+  const g = tile.getContext('2d')!;
+  g.fillStyle = GRASS;
+  g.fillRect(0, 0, 128, 128);
+  let seed = 7;
+  const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 70; k++) {
+    g.fillStyle = rnd() < 0.5 ? '#6f9a2e' : '#9cc64a';
+    g.fillRect(Math.floor(rnd() * 32) * 4, Math.floor(rnd() * 32) * 4, 4, rnd() < 0.3 ? 8 : 4);
+  }
+  return ctx.createPattern(tile, 'repeat');
+}
+
+const hash = (s: string): number => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+
+export interface View { x: number; y: number; scale: number; w: number; h: number }
+
+export function drawCity(ctx: CanvasRenderingContext2D, art: CityArt, city: City, houses: ReadonlySet<string>, v: View): void {
+  art.grass ??= grassPattern(ctx);
+  ctx.save();
+  ctx.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale, -v.y * v.scale);
+  ctx.imageSmoothingEnabled = v.scale < 0.6;
+  // Gramado em volta e por baixo de tudo.
+  ctx.fillStyle = art.grass ?? GRASS;
+  ctx.fillRect(v.x - 8, v.y - 8, v.w / v.scale + 16, v.h / v.scale + 16);
+
+  const visible = (x: number, y: number, w: number, h: number): boolean =>
+    x + w > v.x && y + h > v.y && x < v.x + v.w / v.scale && y < v.y + v.h / v.scale;
+
+  const segs = roadSegments(city);
+  // 1) Asfalto com contorno escuro (desenhado mais largo antes, para virar borda).
+  for (const pass of [0, 1]) {
+    ctx.fillStyle = pass ? ASPHALT : OUTLINE;
+    const pad = pass ? 0 : 4;
+    for (const [i, j] of segs.h) {
+      const x = i * PITCH - pad, y = j * PITCH - pad;
+      if (visible(x, y, PITCH + ROAD + 2 * pad, ROAD + 2 * pad)) ctx.fillRect(x, y, PITCH + ROAD + 2 * pad, ROAD + 2 * pad);
+    }
+    for (const [i, j] of segs.v) {
+      const x = i * PITCH - pad, y = j * PITCH - pad;
+      if (visible(x, y, ROAD + 2 * pad, PITCH + ROAD + 2 * pad)) ctx.fillRect(x, y, ROAD + 2 * pad, PITCH + ROAD + 2 * pad);
+    }
+  }
+  // 2) Faixas: tracejado amarelo no meio, faixas de pedestre perto dos cruzamentos.
+  for (const [i, j] of segs.h) {
+    const x0 = i * PITCH + ROAD, y = j * PITCH;
+    if (!visible(x0, y, BLOCK, ROAD)) continue;
+    ctx.fillStyle = ASPHALT_DARK;
+    ctx.fillRect(x0, y + 8, BLOCK, 4);
+    ctx.fillRect(x0, y + ROAD - 12, BLOCK, 4);
+    ctx.fillStyle = LINE_YELLOW;
+    for (let x = x0 + 44; x < x0 + BLOCK - 44; x += 40) ctx.fillRect(x, y + ROAD / 2 - 3, 24, 6);
+    ctx.fillStyle = CROSSWALK;
+    for (let k = 0; k < 7; k++) {
+      ctx.fillRect(x0 + 6, y + 10 + k * 16, 24, 8);
+      ctx.fillRect(x0 + BLOCK - 30, y + 10 + k * 16, 24, 8);
+    }
+  }
+  for (const [i, j] of segs.v) {
+    const x = i * PITCH, y0 = j * PITCH + ROAD;
+    if (!visible(x, y0, ROAD, BLOCK)) continue;
+    ctx.fillStyle = ASPHALT_DARK;
+    ctx.fillRect(x + 8, y0, 4, BLOCK);
+    ctx.fillRect(x + ROAD - 12, y0, 4, BLOCK);
+    ctx.fillStyle = LINE_YELLOW;
+    for (let y = y0 + 44; y < y0 + BLOCK - 44; y += 40) ctx.fillRect(x + ROAD / 2 - 3, y, 6, 24);
+    ctx.fillStyle = CROSSWALK;
+    for (let k = 0; k < 7; k++) {
+      ctx.fillRect(x + 10 + k * 16, y0 + 6, 8, 24);
+      ctx.fillRect(x + 10 + k * 16, y0 + BLOCK - 30, 8, 24);
+    }
+  }
+  // 3) Quadras.
+  for (const b of city.blocks) {
+    const o = blockOrigin(b.col, b.row);
+    if (!visible(o.x, o.y, BLOCK, BLOCK)) continue;
+    const [sheet, cell] = BLOCK_ART[b.kind];
+    const img = sheet === 'blocks' ? art.blocks : art.venues;
+    ctx.drawImage(img, (cell % 3) * BLOCK, Math.floor(cell / 3) * BLOCK, BLOCK, BLOCK, o.x, o.y, BLOCK, BLOCK);
+  }
+  // 4) Casas dos jogadores: o mesmo lote, recortado de uma das seis versões construídas da quadra.
+  for (const lot of city.lots) {
+    if (!houses.has(lot.id) || !visible(lot.x, lot.y, lot.w, lot.h)) continue;
+    const cell = hash(lot.id) % 6;
+    const [fx, fy, fw, fh] = LOT_RECTS[lot.index]!;
+    const sx = (cell % 3) * BLOCK + fx * BLOCK;
+    const sy = Math.floor(cell / 3) * BLOCK + fy * BLOCK;
+    ctx.drawImage(art.houses, sx, sy, fw * BLOCK, fh * BLOCK, lot.x, lot.y, lot.w, lot.h);
+  }
+  ctx.restore();
+}
+
+export function carPose(trip: Trip, now: number): { x: number; y: number; angle: number; done: boolean } {
+  return positionOnRoute(trip.route, now - trip.startAt);
+}
+
+/**
+ * Desenha um carro. A folha tem uma linha por direção (direita, baixo, esquerda, cima), já desenhada
+ * pelo Codex na vista do mapa; o ângulo só escolhe a linha, sem girar a pixel art.
+ */
+export function drawCar(ctx: CanvasRenderingContext2D, art: CityArt, v: View, car: number, p: Point, angle: number): void {
+  const dir = ((Math.round(angle / (Math.PI / 2)) % 4) + 4) % 4;
+  const k = CAR_LENGTH / art.carLength;
+  const w = art.carW * k;
+  const h = art.carH * k;
+  ctx.save();
+  ctx.setTransform(v.scale, 0, 0, v.scale, (p.x - v.x) * v.scale, (p.y - v.y) * v.scale);
+  // A arte é maior que o carro no mapa: suaviza só quando está reduzindo.
+  ctx.imageSmoothingEnabled = v.scale * k < 1;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(art.cars, (car % 6) * art.carW, dir * art.carH, art.carW, art.carH, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+/** Marcador dourado (seta) sobre um ponto do mapa, com rótulo opcional. Tamanho fixo na tela. */
+export function drawMarker(ctx: CanvasRenderingContext2D, px: number, py: number, label: string, color = '#ffbd46', bob = 0, dpr = 1): void {
+  const sx = Math.round(px);
+  const sy = Math.round(py) - 30 - bob;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#281a20';
+  ctx.beginPath();
+  ctx.moveTo(sx - 11, sy - 14); ctx.lineTo(sx + 11, sy - 14); ctx.lineTo(sx, sy + 2); ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(sx - 7, sy - 11); ctx.lineTo(sx + 7, sy - 11); ctx.lineTo(sx, sy - 2); ctx.closePath();
+  ctx.fill();
+  if (label) {
+    ctx.font = '800 13px system-ui, sans-serif';
+    const w = ctx.measureText(label).width + 14;
+    ctx.fillStyle = '#281a20';
+    ctx.fillRect(Math.round(sx - w / 2) - 2, sy - 40, w + 4, 24);
+    ctx.fillStyle = '#423038';
+    ctx.fillRect(Math.round(sx - w / 2), sy - 38, w, 20);
+    ctx.fillStyle = '#ffebbf';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, sx, sy - 27);
+  }
+  ctx.restore();
+}

@@ -1,0 +1,9 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as cars.png. Do not modify any other file.
+
+Attached images:
+1. ref_city.png — the art direction: a pixel-art city map seen from high above, with small cars on the streets.
+2. style_room.png — a scene from our game. Match its pixel-art style exactly: chunky retro pixel art, flat colors, dark outlines, warm palette.
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells, every cell filled with flat pure green #00FF00 background (no shadows on the background, no gradients, no ground, no road), NO text, NO letters.
+In the center of each cell draw ONE small car seen from directly above (top-down, like the cars in ref_city.png), pointing to the RIGHT (front of the car at the right side), about 200 px long and 100 px wide, with dark outline, windshield, rear window, roof, headlights on the right end, tail lights on the left end. Never use green on the cars.
+Cell colors: 1 red hatchback, 2 blue sedan, 3 yellow compact car, 4 white van-like hatchback, 5 purple sedan, 6 orange compact car.
