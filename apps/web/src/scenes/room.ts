@@ -9,7 +9,7 @@ import { lookPalette, type Palette } from '../avatar/recolor';
 import { loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
-import { loadPlayer, savePlayer } from '../core/save';
+import { loadAutoCollect, loadPlayer, saveAutoCollect, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
 import { interactionIcon } from '../ui/interaction-icon';
@@ -142,8 +142,18 @@ export const roomScene: Scene = (root, game) => {
   const dialogConfirm = h('button', { type: 'button', class: 'room-info-confirm', hidden: true });
   const wakeButton = h('button', { type: 'button', class: 'context-button object-action wake-button', text: 'Acordar', hidden: true });
   wakeButton.onclick = wakeUp;
-  const stopButton = h('button', { type: 'button', class: 'context-button object-action wake-button', text: 'Parar de praticar', hidden: true });
+  const stopButton = h('button', { type: 'button', class: 'context-button object-action', text: 'Parar de praticar' });
   stopButton.onclick = stopPractice;
+  let autoCollect = loadAutoCollect();
+  const autoButton = h('button', { type: 'button', class: 'context-button auto-collect',
+    'aria-pressed': String(autoCollect), text: 'Coleta automática' });
+  const practiceControls = h('div', { class: 'practice-controls', hidden: true }, stopButton, autoButton);
+  autoButton.onclick = () => {
+    autoCollect = !autoCollect;
+    autoButton.setAttribute('aria-pressed', String(autoCollect));
+    saveAutoCollect(autoCollect);
+    updatePracticeHint();
+  };
   const dialog = h('dialog', {
     class: 'room-info',
     'aria-labelledby': dialogTitle.id, 'aria-describedby': `${dialogText.id} ${dialogStatus.id}`,
@@ -169,7 +179,7 @@ export const roomScene: Scene = (root, game) => {
   let hud = createHud(null, player);
   const stage = h('div', { class: 'stage' },
     canvas,
-    hud, hint, ...objectControls.map(({ group }) => group), arc, wakeButton, stopButton,
+    hud, hint, ...objectControls.map(({ group }) => group), arc, wakeButton, practiceControls,
     h('div', { class: 'touch touch-move' }, left, right),
     h('div', { class: 'touch touch-act' }, interact),
     fullscreen,
@@ -221,9 +231,9 @@ export const roomScene: Scene = (root, game) => {
         wakeButton.style.setProperty('--object-y', objectY);
       }
       if (obj.id === 'guitarra') {
-        stopButton.style.setProperty('--object-x', objectX);
+        practiceControls.style.setProperty('--object-x', objectX);
         const stopY = Math.min(obj.box[1] - 70, ROOM.spriteTop);
-        stopButton.style.setProperty('--object-y', `${(stopY - camY) * scale}px`);
+        practiceControls.style.setProperty('--object-y', `${(stopY - camY) * scale}px`);
       }
     }
   }
@@ -304,6 +314,10 @@ export const roomScene: Scene = (root, game) => {
     dialog.showModal();
   }
 
+  function updatePracticeHint(): void {
+    hint.textContent = autoCollect ? 'Coleta automática ligada · F para parar' : 'Clique nas orbes para coletar · F para parar';
+  }
+
   function startPractice(): void {
     practice = createPractice(player, instrument, (message) => {
       refreshHud();
@@ -311,14 +325,14 @@ export const roomScene: Scene = (root, game) => {
     });
     practiceTick = 0;
     practiceStart = performance.now();
-    hint.textContent = 'Clique nas orbes para coletar · F para parar';
-    stopButton.hidden = false;
+    updatePracticeHint();
+    practiceControls.hidden = false;
   }
 
   function stopPractice(): void {
     if (!practice) return;
     practice = null;
-    stopButton.hidden = true;
+    practiceControls.hidden = true;
     hint.textContent = HINT_DEFAULT;
     savePlayer(player);
   }
@@ -452,7 +466,7 @@ export const roomScene: Scene = (root, game) => {
       // A afinidade conta o tempo real, inclusive o que passou com a janela em segundo plano.
       const elapsed = practiceTick ? Math.max(0, (t - practiceTick) / 1000) : 0;
       practiceTick = t;
-      practice.update(dt, elapsed, { x: camX, y: camY, w: viewW, h: viewH });
+      practice.update(dt, elapsed, { x: camX, y: camY, w: viewW, h: viewH }, autoCollect);
       if (t - practiceSaved > 5000) { practiceSaved = t; savePlayer(player); }
     } else if (!sleeping) {
       const left = keys.has('a') || keys.has('arrowleft');

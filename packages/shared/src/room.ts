@@ -74,7 +74,7 @@ export const ROOM = {
     },
     {
       id: 'guitarra', name: 'Guitarra', x: 760, box: [727, 450, 65, 200], action: 'Praticar',
-      msg: 'Durante a prática o personagem toca sozinho e orbes caem do topo da tela: clique nelas para ganhar XP, energia, criatividade, fama, carisma e dinheiro. Praticar também aumenta a afinidade com o instrumento.',
+      msg: 'Durante a prática, clique nas orbes ou ligue a coleta automática. Elas podem dar XP, energia, criatividade, fama, carisma ou dinheiro. Cada orbe tem 1% de chance de trazer uma moeda especial. Praticar também aumenta a afinidade com o instrumento.',
     },
     {
       id: 'cama', name: 'Cama', x: 1200, box: [1033, 440, 337, 218], action: 'Dormir',

@@ -125,6 +125,23 @@ canvas { image-rendering: pixelated; }
   top: max(36px, var(--object-y) - 62px);
 }
 .wake-button[hidden] { display: none; }
+.practice-controls {
+  --controls-width: min(324px, 100% - 16px);
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: var(--controls-width);
+  left: clamp(8px, var(--object-x) - var(--controls-width) / 2, 100% - var(--controls-width) - 8px);
+  top: max(48px, 5cqw, var(--object-y) - 62px);
+}
+.practice-controls[hidden] { display: none; }
+.practice-controls button { width: auto; padding: 0 5px; }
+.auto-collect { --button-face: #554148; --button-edge: #392a32; --button-ink: #fff0d6; gap: 5px; }
+.auto-collect::before { content: ''; width: 9px; height: 9px; flex: none; border-radius: 50%; border: 2px solid #2e2228; background: #ad9387; }
+.auto-collect[aria-pressed="true"] { --button-face: #34644f; --button-edge: #254b3b; }
+.auto-collect[aria-pressed="true"]::before { background: #c2f68c; box-shadow: 0 0 4px #e3feb57a; }
 .object-controls.visible button {
   opacity: 1;
   transform: translateY(var(--arc-drop)) rotate(var(--tilt));

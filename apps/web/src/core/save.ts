@@ -34,3 +34,7 @@ function write(key: string, value: unknown): void {
 /** Progresso do jogador (recursos e afinidades). Por enquanto fica só neste navegador. */
 export const loadPlayer = (): PlayerState => parsePlayerState(read(PLAYER_KEY));
 export const savePlayer = (player: PlayerState): void => write(PLAYER_KEY, player);
+
+const AUTO_COLLECT_KEY = 'vidaMusicalColetaAutomatica';
+export const loadAutoCollect = (): boolean => read(AUTO_COLLECT_KEY) === true;
+export const saveAutoCollect = (enabled: boolean): void => write(AUTO_COLLECT_KEY, enabled);
