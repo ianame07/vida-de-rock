@@ -1,3 +1,4 @@
+import { readCareer, type Career } from './career';
 import type { InstrumentId } from './instruments';
 
 // Recursos do HUD (GDD seção 04). Cores e símbolos seguem o protótipo do quarto.
@@ -37,6 +38,7 @@ export function xpForNextLevel(level: number): number {
 }
 
 export interface PlayerState {
+  career: Career;
   nivel: number;
   stats: Record<BarStat, number>;
   dinheiro: number;
@@ -50,6 +52,7 @@ const INSTRUMENT_IDS: readonly InstrumentId[] = ['guitarra', 'violao', 'baixo', 
 /** Valores iniciais ilustrativos, iguais aos do protótipo do quarto v0.1. */
 export const initialPlayerState = (): PlayerState => ({
   nivel: 1,
+  career: readCareer(),
   stats: { xp: 35, energia: 100, criatividade: 0, fama: 12, carisma: 20 },
   dinheiro: 500,
   especial: 0,
@@ -64,6 +67,7 @@ export function parsePlayerState(raw: unknown): PlayerState {
   const num = (v: unknown, fallback: number, max = Infinity): number =>
     typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(max, v) : fallback;
   state.nivel = Math.max(1, Math.floor(num(r.nivel, state.nivel)));
+  state.career = readCareer(r.career as Partial<Career> | undefined);
   state.dinheiro = num(r.dinheiro, state.dinheiro);
   state.especial = num(r.especial, state.especial);
   const stats = (typeof r.stats === 'object' && r.stats !== null ? r.stats : {}) as Record<string, unknown>;

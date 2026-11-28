@@ -7,3 +7,4 @@ export * from './room';
 export * from './head-poses';
 export * from './city';
 export * from './place';
+export * from './career';

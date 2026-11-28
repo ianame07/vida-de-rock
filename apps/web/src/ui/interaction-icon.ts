@@ -1,4 +1,4 @@
-import type { ArcOption, RoomObjectId } from '@vida-musical/shared';
+import type { ArcOption, RoomObjectId, VenueKind } from '@vida-musical/shared';
 import { ctx2d, h } from '../core/dom';
 
 // Miniaturas da caixa de instrumentos. Os espaços deixam o fundo da madeira aparecer.
@@ -13,6 +13,26 @@ const guitar = [
   'rwroorr', 'rrrkkrv', ' vrrrv', '  vvv',
 ];
 const sprites = {
+  decoracao: [
+    '   oooooooo', '  owggggggyo', '  ogggttgggo', '  ogggttgggo', 'wyooggggggooyw',
+    'ogggyyyyyygggo', 'otggaaaaaaggt o', ' otttttttttto', ' obbbbbbbbbbo', ' oo        oo',
+  ],
+  instrumentos: [
+    '   oooooo', '  oywwwwwyo', '  oaaaaaato', '  oaktatako', '  oaaaaaato', '  oyyyyyyyo',
+    '  okkkkkkko', '  onnnnnnno', '  onnkkknno', '  onktttkno', '  onnkkknno', '  obbbbbbbo',
+  ],
+  roupas: [
+    '      yyy', '     y  wy', '        y', '       y', '     aa ya', '   aawaaaata',
+    '  awwaaaaaata', '  tattaaatttt', '    aaayaat', '    aaywyaa', '    aaayaaa', '    ttttttt',
+  ],
+  agencia: [
+    '  yyyyyyyyy', '  ywwwwwwyo', '  ywnnnwwyo', '  ywwwwwwyo', '  ywobbbwy o',
+    '  ywwwwwryo', '  ywnnwrvyo', '  ywwwrvwyo', '  yyyvyy y o',
+  ],
+  estudio: [
+    '      ooo', '     awawa', '     atata', '     awata', '    t tat t', '    t ata t',
+    '     ttttt', '       t', '      ooo', '  nnnnnnnnnnn', '  nawywrwggan', '  ntttttttttn',
+  ],
   Lojas: [
     '   oooooooo', '  rrwwrrwwrr', ' rrwwrrwwrrww', ' vvbbvvbbvvbb',
     '  owwwwwwwwo', '  oaattkbbbo', '  oaatakbybo', '  ottttkbwbo', '  ooooookbbo',
@@ -53,9 +73,9 @@ const sprites = {
   porta: [' oooooooo', ' oywwwwyo', ' oybbbbyo', ' oyrorryo', ' oyrorryo', ' oyrrrwyo', ' oyrrryyo', ' oyrorryo', ' oyrorryo', ' oyyyyyyo', 'bbbbbbbbbb'],
   cama: [' oo', ' oy', ' oywwwaa', ' oywwwaaaaaaa', ' oyaaattttttaa', ' oyyyyyyyyyyyyo', ' obbbbbbbbbbbo', ' oo         oo'],
   abajur: ['    yyyy', '   ywwyyy', '   ywwyoy', '  ywwyyoyy', '  ywyyyoyy', ' yyyyoyyyyy', '    woo', '     yo', '     yo', '   oyyyy', '  obbbbbo'],
-} satisfies Record<ArcOption | RoomObjectId, string[]>;
+} satisfies Record<ArcOption | RoomObjectId | VenueKind, string[]>;
 
-export function interactionIcon(name: ArcOption | RoomObjectId): HTMLCanvasElement {
+export function interactionIcon(name: ArcOption | RoomObjectId | VenueKind): HTMLCanvasElement {
   const rows = sprites[name];
   const size = 18;
   const icon = h('canvas', { class: 'arc-icon', width: size, height: size, 'aria-hidden': 'true' });

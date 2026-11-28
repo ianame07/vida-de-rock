@@ -1,5 +1,5 @@
 import {
-  ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, instrumentLabel, instrumentStation, practiceSheet,
+  buildCity, ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, instrumentLabel, instrumentStation, practiceSheet,
   type AnimationName, type CharacterLook, type RoomObject,
 } from '@vida-musical/shared';
 import { loadEquippedAvatar } from '../avatar/compose';
@@ -14,9 +14,10 @@ import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
 import { interactionIcon } from '../ui/interaction-icon';
 import { createDestinationDialog } from '../ui/destinations';
-import { ensureSession, fetchStatus } from '../core/net';
+import { ensureSession, fetchStatus, startTrip } from '../core/net';
 import { drawAmpEffect, findAmpLed, type AmpLed } from './amp-effect';
 import { createPractice, type Practice } from './practice';
+import { furnishRoom } from './room-furnishings';
 import {
   BED_DURATION, BED_ENTRY_X, LAMP_DURATION, LAMP_ENTRY_X,
   drawBedPose, drawLampReach, drawRoomLighting, lampBrightness,
@@ -60,7 +61,8 @@ export const roomScene: Scene = (root, game) => {
   const artLook: CharacterLook = saved ? { ...look, hair: saved.hair, hairColor: saved.hairColor, face: saved.face, skin: saved.skin } : look;
   const set = look.sex === 'masculina' ? 'm' : 'f';
   // As cores escolhidas no criador (pele, cabelo e roupas) são aplicadas sobre a arte detalhada.
-  const palette = lookPalette(saved ?? look);
+  const player = loadPlayer();
+  const palette = lookPalette(saved ?? look, player.career.equipped.outer);
   let portrait: string | null = null;
   // O instrumento inicial do personagem ocupa o lugar da guitarra no quarto.
   const instrument = saved?.instrumento ?? DEFAULT_INSTRUMENT;
@@ -83,7 +85,7 @@ export const roomScene: Scene = (root, game) => {
   let frames: Frames | null = null;
   let bedSheet: CanvasImageSource | null = null;
   let lampSheet: CanvasImageSource | null = null;
-  let instrumentSheet: HTMLImageElement | null = null;
+  let instrumentSheet: HTMLImageElement | HTMLCanvasElement | null = null;
   let keyboardFront: HTMLImageElement | null = null;
   let last = 0;
   let menuOpen = false;
@@ -96,7 +98,7 @@ export const roomScene: Scene = (root, game) => {
   let camX = 0;
   let camY = 0;
   let camReady = false;
-  let bg: HTMLImageElement | null = null;
+  let bg: HTMLImageElement | HTMLCanvasElement | null = null;
   let rig: AvatarRig | null = null;
   let activeObject: RoomObject | undefined;
   let sleeping = false;
@@ -175,7 +177,6 @@ export const roomScene: Scene = (root, game) => {
   const fullscreen = h('button', { type: 'button', class: 'corner', title: 'Tela cheia', 'aria-label': 'Alternar tela cheia', text: '⛶' });
   fullscreen.onclick = toggleFullscreen;
 
-  const player = loadPlayer();
   let hud = createHud(null, player);
   const stage = h('div', { class: 'stage' },
     canvas,
@@ -314,6 +315,40 @@ export const roomScene: Scene = (root, game) => {
     dialog.showModal();
   }
 
+  function openVenues(group: 'Lojas' | 'Agentes') {
+    dialogTitle.textContent = group === 'Lojas' ? 'Lojas' : 'Agência e estúdio';
+    dialogText.textContent = 'Escolha seu destino para ir de carro.';
+    dialogOptions.classList.remove('mission-list');
+    dialogOptions.setAttribute('aria-label','Destinos');
+    dialogOptions.replaceChildren();
+    dialogOptions.hidden = false;
+    dialogConfirm.hidden = true;
+    dialogStatus.hidden = true;
+    dialogClose.textContent = 'Voltar ao menu';
+    let traveling = false;
+    for (const p of buildCity(0).places) {
+      const k = p.kind;
+      if (k !== 'decoracao' && k !== 'instrumentos' && k !== 'roupas' && k !== 'agencia' && k !== 'estudio') continue;
+      if ((group === 'Agentes') !== (k === 'agencia' || k === 'estudio')) continue;
+      const b = h('button', {type:'button', class:'venue-choice'}, interactionIcon(k), h('span',{text:p.detail+' · '+p.name}));
+      b.onclick = async () => {
+        if(traveling) return;
+        traveling = true;
+        dialogClose.disabled = true;
+        try {
+          await ensureSession(saved?.nome ?? '');
+          game.trip = await startTrip({destination:{kind:'place',id:p.id}});
+          if (!signal.aborted) game.go('city');
+        } catch(err) {
+          dialogStatus.textContent = err instanceof Error ? err.message : 'Viagem indisponível.';
+          dialogStatus.hidden = false;
+        } finally { traveling=false; dialogClose.disabled=false; }
+      };
+      dialogOptions.append(h('li',{},b));
+    }
+    dialog.showModal();
+  }
+
   function updatePracticeHint(): void {
     hint.textContent = autoCollect ? 'Coleta automática ligada · F para parar' : 'Clique nas orbes para coletar · F para parar';
   }
@@ -431,11 +466,12 @@ export const roomScene: Scene = (root, game) => {
 
     arc.setAttribute('aria-label', 'Menu de interação');
     const options = ARC_MENU.map((label) => {
-      const available = label === 'Personalização' || label === 'Missões';
+      const available = label === 'Personalização' || label === 'Missões' || label === 'Lojas' || label === 'Agentes';
       const button = h('button', {
         type: 'button', class: 'arc-option',
         disabled: !available, title: available ? undefined : 'Ainda não implementado',
-      }, interactionIcon(label), h('span', { text: label }));
+      }, interactionIcon(label), h('span', { text: label === 'Agentes' ? 'Agência e estúdio' : label }));
+      if (label === 'Lojas' || label === 'Agentes') button.onclick = () => openVenues(label);
       if (label === 'Personalização') button.onclick = () => game.go('creator');
       if (label === 'Missões') button.onclick = showMissions;
       return button;
@@ -594,19 +630,23 @@ export const roomScene: Scene = (root, game) => {
     loadImage(INSTRUMENT_ART.sheet), instrument === 'teclado' ? loadImage(INSTRUMENT_ART.keyboard.sprite) : null, loadEquippedAvatar(look)])
     .then(([image, loaded, sheet, lamp, instruments, keyboard]) => {
       if (signal.aborted) return;
-      bg = image;
+      bg = furnishRoom(image, player.career);
       frames = loaded;
       portrait = portraitFrom(loaded.idle[0]!);
-      bedSheet = sheet;
-      lampSheet = lamp;
-      instrumentSheet = instruments;
+      bedSheet = furnishRoom(sheet, player.career, ROOM.bedAnimation);
+      lampSheet = furnishRoom(lamp, player.career, ROOM.lampAnimation);
+      instrumentSheet = furnishRoom(instruments, player.career, INSTRUMENT_ART);
       keyboardFront = keyboard;
       rig = createAvatarRig(look);
       refreshHud();
     })
     .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); });
   loadLookArt(practiceSheet(set, instrument), artLook, palette)
-    .then((sheet) => { if (!signal.aborted) { playSheet = sheet; ampLed = findAmpLed(sheet); } })
+    .then((sheet) => {
+      if (signal.aborted) return;
+      playSheet = furnishRoom(sheet, player.career, INSTRUMENT_ART);
+      ampLed = findAmpLed(sheet);
+    })
     .catch(() => undefined); // Sem a arte de tocar, o botão Praticar não aparece.
   raf = requestAnimationFrame(loop);
   // Se o jogador saiu e ainda não voltou (viagem em andamento ou fora de casa), retoma na cidade.
