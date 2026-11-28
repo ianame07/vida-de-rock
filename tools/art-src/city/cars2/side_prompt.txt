@@ -1,0 +1,19 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as side.png. Do not modify any other file.
+
+Attached images:
+1. tpl.png — the canvas: 1536x1024, flat pure green #00FF00. Your output is this canvas with six cars painted on it.
+2. old_cars.png — the six cars our game uses today (too small and too simple). Keep the same six models and body colors, but redraw them far bigger and far more detailed.
+3. style_blocks.png — city blocks from our game map. The cars drive on the streets between these blocks, so match this art exactly: detailed hand-pixeled pixel art, dark warm brown outline (#2a1d22), rich multi-tone shading with highlights, warm palette, the same 3/4 top-down RPG camera (we look from above and slightly from the front, so we see roofs and the faces turned to the camera).
+4. style_char.png — a character frame from our game, to show the level of detail and pixel density we want.
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells. The background of every cell stays flat pure green #00FF00: no ground, no road, no cast shadow, no gradient, no glow, no text, no letters, no cell borders.
+In the center of each cell draw ONE car driving to the RIGHT (front of the car at the right), seen from the 3/4 top-down RPG camera: we see the whole roof, the hood, the windshield and rear window, and the near (bottom) side of the body with its doors, side windows, door handles, side mirror and the two near wheels with tires and hubcaps. Each car is about 440 px long and about 230 px tall, horizontally and vertically centered in its cell, perfectly horizontal (not rotated, not isometric-diagonal).
+Details to include: crisp dark outline around the whole car and its parts, 4-5 tones of shading per color (highlight stripe on the roof and hood, darker lower body), light-blue glass with diagonal reflections, yellow-white headlights at the right end, red tail lights at the left end, bumpers, grille hint, wheel arches, antenna or roof detail. Chunky clean pixels, no anti-aliasing blur, no soft airbrush.
+Never use green or greenish colors on the cars (no green glass tint, no green reflections).
+Cells, left to right, top row then bottom row:
+1. red hatchback
+2. blue sedan
+3. yellow compact car (classic small popular car)
+4. cream-white van (kombi-like)
+5. purple sedan
+6. orange compact car

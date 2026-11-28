@@ -8,6 +8,7 @@ da área do cabelo (região 2 do .map.png, um pouco dilatada). Grava, ao lado de
 Uso: python3 tools/room-hair/assemble-bald.py
 """
 import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -26,13 +27,15 @@ def is_skin(rgb):
 
 
 def green(rgb):
-    return (rgb[..., 1].astype(int) > rgb[..., 0] + 60) & (rgb[..., 1].astype(int) > rgb[..., 2] + 60)
+    rgb = rgb.astype(int)  # em uint8, "r + 60" estoura e a pele clara passaria por verde
+    return (rgb[..., 1] > rgb[..., 0] + 60) & (rgb[..., 1] > rgb[..., 2] + 60)
 
 
-def best_shift(new, old, mask):
+def best_shift(new, old, mask, reach=3):
+    """O Codex às vezes desloca a célula inteira; acha o deslocamento que melhor encaixa."""
     best, arg = None, (0, 0)
-    for dy in range(-3, 4):
-        for dx in range(-3, 4):
+    for dy in range(-reach, reach + 1):
+        for dx in range(-reach, reach + 1):
             s = np.roll(np.roll(new, dy, 0), dx, 1)
             score = np.abs(s.astype(int) - old.astype(int))[mask].sum()
             if best is None or score < best:
@@ -52,6 +55,8 @@ def main():
             out = np.asarray(Image.open(gen).convert('RGB'))
             for i, cell in enumerate(sheet['cells']):
                 path, c = cell['file'], cell['cell']
+                if path.endswith(('_vocal.png', '_teclado.png')):
+                    continue  # Estas estações usam o próprio idle careca, em todos os quadros.
                 if path not in images:
                     images[path] = np.asarray(Image.open(ASSETS / path).convert('RGBA')).copy()
                     maps[path] = np.asarray(Image.open(ASSETS / path.replace('.png', '.map.png'))).copy()
@@ -64,9 +69,17 @@ def main():
                 orig = img[y0:y0 + size, X:X + size]
                 omap = mp[y0:y0 + size, X:X + size]
                 hair = omap == HAIR
-                area = ndi.binary_dilation(hair, iterations=3 if cell['zoom'] == 1 else 2)
-                dy, dx = best_shift(sub, orig[..., :3], ~area & (orig[..., 3] > 0))
+                near = ndi.binary_dilation(hair, iterations=20 if cell['zoom'] == 1 else 8)  # o contorno do cabelo é grosso
+                dy, dx = best_shift(sub, orig[..., :3], ~near & (orig[..., 3] > 0), 20 if cell['zoom'] == 1 else 4)
                 sub = np.roll(np.roll(sub, dy, 0), dx, 1)
+                # Cabelo + o que o Codex mudou em volta dele (o contorno escuro do cabelo).
+                changed = np.abs(sub.astype(int) - orig[..., :3].astype(int)).sum(-1) > 40
+                if cell['zoom'] == 1:
+                    # O quadro tem um halo semitransparente; no molde ele virou verde-escuro.
+                    changed |= green(sub) & (orig[..., 3] > 0)
+                area = ndi.binary_dilation(hair, iterations=1) | (near & changed)
+                if cell['zoom'] == 1:
+                    area |= near & green(sub)
                 patch = orig.copy()
                 patch[area, :3] = sub[area]
                 if cell['zoom'] == 1:  # quadro do personagem sobre fundo transparente
@@ -82,6 +95,8 @@ def main():
         Image.fromarray(img, 'RGBA').save(base.with_suffix('.bald.png'))
         Image.fromarray(maps[path]).save(base.with_suffix('.bald.map.png'))
         print('ok', path)
+    for builder in ('build-keyboard.mjs', 'build-vocal.mjs'):
+        subprocess.run(['node', str(ROOT / 'tools' / builder)], check=True)
 
 
 if __name__ == '__main__':

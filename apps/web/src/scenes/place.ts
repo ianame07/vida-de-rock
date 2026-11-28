@@ -1,0 +1,268 @@
+// Local da cidade visto por dentro (academia, lanchonete, pista de skate, show): o carro some na
+// chegada e o personagem aparece aqui, andando como no quarto. A saída leva de volta à cidade.
+import {
+  ANIMATIONS, PLACE_INTERIORS, ROOM, STAGE_HEIGHT, STAGE_WIDTH, classicLook, formatAddress, type CharacterLook,
+} from '@vida-musical/shared';
+import { lookPalette } from '../avatar/recolor';
+import { loadImage } from '../core/assets';
+import { ctx2d, h } from '../core/dom';
+import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
+import { startTrip } from '../core/net';
+import { loadPlayer } from '../core/save';
+import type { Scene } from '../core/scene';
+import { createDestinationDialog } from '../ui/destinations';
+import { createHud } from '../ui/hud';
+import { loadFrames, portraitFrom, type Frames } from './room';
+
+const MOVE_KEYS = ['a', 'd', 'arrowleft', 'arrowright'];
+const ACCELERATION = 1350;
+const BRAKING = 1750;
+const WALK_CYCLE = (ROOM.walkSpeed * ANIMATIONS.walk.frames) / ANIMATIONS.walk.fps;
+
+export const placeScene: Scene = (root, game) => {
+  const place = game.place;
+  if (!place) {
+    // Sem saber onde o jogador está, a cidade descobre pelo servidor.
+    queueMicrotask(() => game.go('city'));
+    return () => {};
+  }
+  const interior = PLACE_INTERIORS[place.kind];
+  const { exit } = interior;
+  const saved = game.character;
+  const look = { ...classicLook(saved?.sex ?? 'masculina'), mirror: saved?.mirror ?? false };
+  const artLook: CharacterLook = saved ? { ...look, hair: saved.hair, hairColor: saved.hairColor, face: saved.face, skin: saved.skin } : look;
+  const palette = lookPalette(saved ?? look);
+  const hintDefault = `A / D ou setas para caminhar · F na ${exit.name.toLowerCase()} para sair`;
+  const events = new AbortController();
+  const { signal } = events;
+
+  let x = interior.spawnX;
+  let dir = 1;
+  let velocity = 0;
+  let gait = 0;
+  let stride = 0;
+  let frames: Frames | null = null;
+  let bg: HTMLImageElement | null = null;
+  let last = 0;
+  let raf = 0;
+  let scale = 1;
+  let dpr = 1;
+  let viewW: number = STAGE_WIDTH;
+  let viewH: number = STAGE_HEIGHT;
+  let camX = 0;
+  let camY = 0;
+  let camReady = false;
+  let nearExit = false;
+  let leaving = false;
+  const keys = new Set<string>();
+
+  const canvas = h('canvas', { class: 'room-canvas', 'aria-label': place.name });
+  const ctx = ctx2d(canvas);
+  const hint = h('div', { class: 'hint', 'aria-live': 'polite', text: hintDefault });
+  const title = h('div', { class: 'place-title' }, h('strong', { text: place.name }), h('span', { text: formatAddress(place) }));
+  const exitAction = h('button', { type: 'button', class: 'context-button object-action', 'aria-haspopup': 'dialog' },
+    h('span', { class: 'object-action-symbol', 'aria-hidden': true, text: 'i' }), h('span', { text: 'Sair' }));
+  const exitKey = h('button', { type: 'button', class: 'context-button object-menu', text: 'F', 'aria-label': 'Sair (F)', title: 'Sair (F)' });
+  const exitControls = h('div', { class: 'object-controls', inert: true }, exitAction, exitKey);
+
+  const dialogTitle = h('h2', { id: 'place-exit-title', text: `${place.name} · Sair` });
+  const dialogText = h('p', { id: 'place-exit-text', text: 'Para onde você quer ir?' });
+  const dialogStatus = h('p', { class: 'notice', role: 'status', 'aria-live': 'polite', hidden: true });
+  const stay = h('button', { type: 'button', text: 'Ficar' });
+  const other = h('button', { type: 'button', text: 'Ir para outro lugar' });
+  const home = h('button', { type: 'button', class: 'room-info-confirm', text: 'Voltar para casa' });
+  const dialog = h('dialog', { class: 'room-info', 'aria-labelledby': dialogTitle.id, 'aria-describedby': dialogText.id },
+    dialogTitle, dialogText, dialogStatus, h('div', { class: 'room-info-actions' }, stay, other, home));
+  const travel = (trip: NonNullable<typeof game.trip>): void => {
+    game.trip = trip;
+    game.go('city');
+  };
+  const destinations = createDestinationDialog(saved?.nome ?? '', travel, () => ({ kind: 'place', id: place.id }));
+  stay.onclick = () => dialog.close();
+  other.onclick = () => { dialog.close(); destinations.open(); };
+  home.onclick = async () => {
+    if (leaving) return;
+    leaving = true;
+    try {
+      travel(await startTrip({ home: true }));
+    } catch (err) {
+      leaving = false;
+      dialogStatus.textContent = err instanceof Error ? err.message : 'Não foi possível sair agora.';
+      dialogStatus.hidden = false;
+    }
+  };
+
+  const touchButton = (label: string, aria: string): HTMLButtonElement => h('button', { type: 'button', 'aria-label': aria, text: label });
+  const left = touchButton('◀', 'Andar para a esquerda');
+  const right = touchButton('▶', 'Andar para a direita');
+  const interact = touchButton('F', 'Sair');
+  const fullscreen = h('button', { type: 'button', class: 'corner', title: 'Tela cheia', 'aria-label': 'Alternar tela cheia', text: '⛶' });
+  fullscreen.onclick = toggleFullscreen;
+
+  const player = loadPlayer();
+  let hud = createHud(null, player);
+  const stage = h('div', { class: 'stage' },
+    canvas, hud, title, hint, exitControls,
+    h('div', { class: 'touch touch-move' }, left, right),
+    h('div', { class: 'touch touch-act' }, interact),
+    fullscreen,
+  );
+  const screen = h('div', { class: 'room-screen' }, stage, dialog, destinations.el);
+
+  const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
+  const cameraTargetX = (): number => clamp(x - viewW / 2, 0, STAGE_WIDTH - viewW);
+  const blocked = (): boolean => dialog.open || destinations.el.open;
+
+  function placeControls(): void {
+    const [bx, by, width] = exit.box;
+    exitControls.style.setProperty('--object-x', `${(bx + width / 2 - camX) * scale}px`);
+    exitControls.style.setProperty('--object-y', `${(by - camY) * scale}px`);
+  }
+
+  function resize(): void {
+    const w = stage.clientWidth;
+    const hgt = stage.clientHeight;
+    if (!w || !hgt) return;
+    dpr = window.devicePixelRatio || 1;
+    scale = Math.max(hgt / ROOM.camera.viewHeight, w / STAGE_WIDTH);
+    viewW = w / scale;
+    viewH = hgt / scale;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(hgt * dpr);
+    camY = clamp(ROOM.camera.centerY - viewH / 2, 0, STAGE_HEIGHT - viewH);
+    camX = cameraTargetX();
+    stage.style.setProperty('--u', `${scale * 16}px`);
+    placeControls();
+  }
+
+  function openExit(): void {
+    if (blocked() || !frames) return;
+    if (Math.abs(x - exit.x) >= ROOM.interactRange) {
+      hint.textContent = `Aproxime-se da ${exit.name.toLowerCase()} para sair`;
+      return;
+    }
+    keys.clear();
+    dialogStatus.hidden = true;
+    dialog.showModal();
+    home.focus({ preventScroll: true });
+  }
+  exitAction.onclick = exitKey.onclick = interact.onclick = openExit;
+
+  function advanceWalk(dt: number, targetSpeed: number): void {
+    const rate = Math.abs(targetSpeed) > Math.abs(velocity) && targetSpeed * velocity >= 0 ? ACCELERATION : BRAKING;
+    velocity += clamp(targetSpeed - velocity, -rate * dt, rate * dt);
+    const previous = x;
+    x = clamp(x + velocity * dt, interior.minX, interior.maxX);
+    const travelled = x - previous;
+    if (Math.abs(travelled) > .001) {
+      dir = Math.sign(travelled);
+      // O passo avança com a distância percorrida, para os pés não deslizarem no chão.
+      stride = (stride + Math.abs(travelled) / WALK_CYCLE) % 1;
+    }
+    if (x === previous && (x === interior.minX || x === interior.maxX)) velocity = 0;
+    const amount = Math.abs(velocity) > 0 ? Math.min(1, Math.sqrt(Math.abs(velocity) / (ROOM.walkSpeed * .8))) : 0;
+    gait += (amount - gait) * (1 - Math.exp(-dt * (amount > gait ? 18 : 24)));
+    if (gait < .012) { gait = 0; stride = 0; }
+  }
+
+  function loop(t: number): void {
+    raf = requestAnimationFrame(loop);
+    if (!bg || !frames) return;
+    const dt = last ? Math.min((t - last) / 1000, .05) : 0;
+    last = t;
+
+    const direction = blocked() ? 0 : Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
+    if (blocked()) velocity = 0;
+    advanceWalk(dt, direction * ROOM.walkSpeed);
+    if (direction && hint.textContent !== hintDefault) hint.textContent = hintDefault;
+
+    const targetX = cameraTargetX();
+    const previousCameraPixel = Math.round(camX * scale * dpr);
+    camX = camReady ? camX + (targetX - camX) * Math.min(1, dt * ROOM.camera.followSpeed) : targetX;
+    camReady = true;
+    if (Math.round(camX * scale * dpr) !== previousCameraPixel) placeControls();
+
+    const s = scale * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(s, 0, 0, s, -Math.round(camX * s), -Math.round(camY * s));
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(bg, 0, 0);
+    ctx.fillStyle = '#38251f45';
+    ctx.beginPath();
+    ctx.ellipse(x, ROOM.floorY, 34 + 8 * gait, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const list = gait > 0 ? frames.walk : frames.idle;
+    const index = gait > 0 ? stride * list.length : (t / 1000) * ANIMATIONS.idle.fps;
+    ctx.save();
+    ctx.translate(Math.round(x), ROOM.spriteTop);
+    ctx.scale(dir, 1);
+    ctx.drawImage(list[Math.floor(index) % list.length]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
+    ctx.restore();
+
+    const near = Math.abs(x - exit.x) < ROOM.interactRange;
+    if (near !== nearExit) {
+      nearExit = near;
+      exitControls.inert = !near;
+      exitControls.classList.toggle('visible', near);
+    }
+    const hideHint = near || blocked();
+    if (hint.hidden !== hideHint) hint.hidden = hideHint;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || destinations.el.open) return;
+    const k = e.key.toLowerCase();
+    if (k === 'f') {
+      e.preventDefault();
+      if (!e.repeat) openExit();
+    } else if (MOVE_KEYS.includes(k)) {
+      e.preventDefault();
+      if (!dialog.open) keys.add(k);
+    }
+  }, { signal });
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal });
+  window.addEventListener('blur', () => keys.clear(), { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); }, { signal });
+  document.addEventListener('fullscreenchange', () => fullscreen.classList.toggle('active', isFullscreen()), { signal });
+
+  const hold = (button: HTMLButtonElement, key: string): void => {
+    button.onpointerdown = (e) => { button.setPointerCapture(e.pointerId); keys.add(key); };
+    button.onpointerup = button.onpointercancel = button.onlostpointercapture = () => keys.delete(key);
+  };
+  hold(left, 'a');
+  hold(right, 'd');
+
+  canvas.onclick = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const px = (e.clientX - r.left) / scale + camX;
+    const py = (e.clientY - r.top) / scale + camY;
+    const [bx, by, bw, bh] = exit.box;
+    if (px >= bx && px <= bx + bw && py >= by && py <= by + bh) openExit();
+  };
+
+  root.append(screen);
+  const observer = new ResizeObserver(resize);
+  observer.observe(stage);
+  resize();
+  Promise.all([loadImage(interior.background), loadFrames(artLook, palette)])
+    .then(([image, loaded]) => {
+      if (signal.aborted) return;
+      bg = image;
+      frames = loaded;
+      const updated = createHud(portraitFrom(loaded.idle[0]!), player);
+      hud.replaceWith(updated);
+      hud = updated;
+    })
+    .catch((err: unknown) => { hint.textContent = 'Erro ao carregar os arquivos de arte'; console.error(err); });
+  raf = requestAnimationFrame(loop);
+
+  return () => {
+    destinations.close();
+    cancelAnimationFrame(raf);
+    events.abort();
+    observer.disconnect();
+    if (dialog.open) dialog.close();
+    screen.remove();
+  };
+};

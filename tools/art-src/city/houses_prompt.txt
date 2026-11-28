@@ -1,0 +1,10 @@
+Use your image generation tool (image editing with the attached images as input) to produce ONE image, then save it in the current directory as houses.png. Do not modify any other file. Composite the new houses over the original template so that everything outside the six fenced lots of every cell stays pixel-identical to the template.
+
+Attached images:
+1. houses_tpl.png — a 1536x1024 sheet: a 3x2 grid of six 512x512 cells, every cell is the SAME pixel-art city block of six empty fenced dirt lots (3 columns x 2 rows), seen from high above.
+2. ref_city.png — art direction: a pixel-art city map seen from high above with orange tile-roof houses and small modern houses on dirt lots.
+3. style_room.png — our game's pixel-art style: chunky retro pixel art, flat colors, dark outlines, warm palette.
+
+Task: inside EVERY one of the 36 fenced lots (6 per cell), build ONE small house, so the sheet shows 36 different houses. Each house sits inside its own lot, fully inside the fence (keep the fence visible around it), centered, covering roughly 70% of the lot, with a little yard, a driveway or garden in the remaining dirt or grass. Same high top-down camera and scale as ref_city.png: roof seen from above, the front facade (door, windows, garage) barely visible on the bottom side of each house. Mix styles: orange clay tile roofs with cream, yellow, pink, light blue or white walls, some two-story houses, some small modern houses with flat roofs and solar panels or blue water tanks. Every house must look different from the others.
+
+Do NOT change the fences' positions, the grass paths, the trees between lots, the sidewalk ring or anything outside the lots. No text, no letters, no numbers, no people, no cars. Output size 1536x1024.

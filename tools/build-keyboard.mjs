@@ -2,7 +2,7 @@
 // Uso: node tools/build-keyboard.mjs
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
-import { avatar, blank, cell, offset, originalVocal, practiceBackdrop, read, save } from './practice-art.mjs';
+import { avatar, blank, cell, offset, originalVocal, practiceBackdrop, practiceIdle, read, save } from './practice-art.mjs';
 
 // A região de 512 px representa 384 px do quarto. Os pés do idle continuam em (700, 720).
 const keyboard = { x: 72, y: 300, zoom: 2 };
@@ -133,8 +133,9 @@ export function buildKeyboard(mapsOnly = false, debugMap) {
     PNG.bitblt(rest, atlas, 0, 0, cell, cell, 4 * cell, 0);
     save('room/instruments.png', atlas);
   }
-  for (const sex of ['m', 'f']) {
-    const idle = read(`character/${sex}/idle_0.png`), map = read(`character/${sex}/idle_0.map.png`);
+  for (const sex of ['m', 'f']) for (const variant of ['', '.bald']) {
+    const { idle, map } = practiceIdle(sex, variant);
+    const name = `play_${sex}_teclado${variant}`;
     const sheet = blank(phrase.length * cell, cell), maps = blank(sheet.width, cell);
     for (const [index, notes] of phrase.entries()) {
       const pose = blank(cell, cell), labels = blank(cell, cell);
@@ -147,9 +148,9 @@ export function buildKeyboard(mapsOnly = false, debugMap) {
       PNG.bitblt(pose, sheet, 0, 0, cell, cell, index * cell, 0);
       PNG.bitblt(labels, maps, 0, 0, cell, cell, index * cell, 0);
     }
-    if (!mapsOnly) save(`room/play_${sex}_teclado.png`, sheet);
-    save(`room/play_${sex}_teclado.map.png`, maps, 0);
-    if (debugMap) debugMap(`play_${sex}_teclado.png`, maps.width, maps.height, maps.data.filter((_, i) => i % 4 === 0));
+    if (!mapsOnly) save(`room/${name}.png`, sheet);
+    save(`room/${name}.map.png`, maps, 0);
+    if (debugMap) debugMap(`${name}.png`, maps.width, maps.height, maps.data.filter((_, i) => i % 4 === 0));
   }
 }
 

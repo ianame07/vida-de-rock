@@ -1,0 +1,14 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as show.png. Do not modify any other file.
+
+Attached image: style_room.png — a scene from our game (the player bedroom, side view). Match its pixel-art style EXACTLY: chunky retro pixel art, flat colors, dark brown/near-black outlines, warm palette, same flat side-on camera (we look straight at the back wall, the floor is a band at the bottom), same scale of furniture and doors (a door is about 30% of the image height).
+
+Output: ONE landscape image, 1536x1024 pixels. NO text, NO letters, NO numbers, NO logos, NO UI. NO people and NO characters anywhere (the game draws the player on top).
+
+Composition rules (very important, the game walks a character across this scene):
+- The line where the back wall meets the floor is perfectly horizontal at about 64% of the image height, across the whole width.
+- Everything below that line is floor. Furniture and equipment stand against the back wall with their feet between 64% and 70% of the height. The floor band from 72% of the height down to the bottom edge must stay EMPTY (only the floor pattern, maybe a mat or painted lines), because the character walks there.
+- At the far LEFT, against the back wall, there is the EXIT: a backstage metal door with a green exit light above it (no letters), next to a stack of flight cases. It occupies roughly x from 2% to 13% of the width, from 36% to 64% of the height, same size and position as the door in style_room.png.
+- Nothing important in the top 9% and bottom 9% of the image (they get cropped).
+- The scene fills the whole image edge to edge, no frame, no vignette, no black bars.
+
+Scene: a concert stage at night, seen from the audience area in front of it. The back is a big stage with a metal roof truss, purple and yellow spotlights shining down, a black backdrop curtain, big speaker stacks on both sides, a drum kit on a riser in the middle, two guitar amplifiers, three microphone stands, monitor wedges at the stage front, and cables. The floor in front (the bottom band) is dark paved ground of the square.

@@ -3,8 +3,10 @@ import { loadCharacter } from './core/save';
 import type { Game, Scene, SceneName } from './core/scene';
 import { creatorScene } from './scenes/creator';
 import { roomScene } from './scenes/room';
+import { cityScene } from './scenes/city';
+import { placeScene } from './scenes/place';
 
-const scenes: Record<SceneName, Scene> = { creator: creatorScene, room: roomScene };
+const scenes: Record<SceneName, Scene> = { creator: creatorScene, room: roomScene, city: cityScene, place: placeScene };
 
 const root = document.getElementById('app');
 if (!root) throw new Error('#app não encontrado');

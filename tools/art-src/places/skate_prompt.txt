@@ -1,0 +1,14 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as skate.png. Do not modify any other file.
+
+Attached image: style_room.png — a scene from our game (the player bedroom, side view). Match its pixel-art style EXACTLY: chunky retro pixel art, flat colors, dark brown/near-black outlines, warm palette, same flat side-on camera (we look straight at the back wall, the floor is a band at the bottom), same scale of furniture and doors (a door is about 30% of the image height).
+
+Output: ONE landscape image, 1536x1024 pixels. NO text, NO letters, NO numbers, NO logos, NO UI. NO people and NO characters anywhere (the game draws the player on top).
+
+Composition rules (very important, the game walks a character across this scene):
+- The line where the back wall meets the floor is perfectly horizontal at about 64% of the image height, across the whole width.
+- Everything below that line is floor. Furniture and equipment stand against the back wall with their feet between 64% and 70% of the height. The floor band from 72% of the height down to the bottom edge must stay EMPTY (only the floor pattern, maybe a mat or painted lines), because the character walks there.
+- At the far LEFT, against the back wall, there is the EXIT: an open metal gate in a low concrete wall, with a street lamp beside it. It occupies roughly x from 2% to 13% of the width, from 36% to 64% of the height, same size and position as the door in style_room.png.
+- Nothing important in the top 9% and bottom 9% of the image (they get cropped).
+- The scene fills the whole image edge to edge, no frame, no vignette, no black bars.
+
+Scene: an outdoor skate park (pista de skate) on a sunny late afternoon, seen from the side. The back is a long concrete wall covered with colorful abstract graffiti (shapes and swirls only, no letters), with treetops, palm trees, orange tile roofs and apartment buildings with blue water tanks visible above the wall under a warm sky. Against the wall from left to right: a bench, a quarter-pipe ramp, a grind rail, a low funbox with stairs, a taller half-pipe section, a trash can and a drinking fountain. The floor is smooth light concrete with a few painted lines.

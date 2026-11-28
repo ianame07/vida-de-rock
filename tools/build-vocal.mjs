@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
-import { avatar, blank, cell, offset, originalVocal, practiceBackdrop, read, save } from './practice-art.mjs';
+import { avatar, blank, cell, offset, originalVocal, practiceBackdrop, practiceIdle, read, save } from './practice-art.mjs';
 
 const scale = avatar.size / 512;
 const ink = 0x251b20;
@@ -230,8 +230,9 @@ export function buildVocal(mapsOnly = false, debugMap) {
     PNG.bitblt(rest.art, atlas, 0, 0, cell, cell, 5 * cell, 0);
     save('room/instruments.png', atlas);
   }
-  for (const sex of ['m', 'f']) {
-    const idle = read(`character/${sex}/idle_0.png`), map = read(`character/${sex}/idle_0.map.png`);
+  for (const sex of ['m', 'f']) for (const variant of ['', '.bald']) {
+    const { idle, map } = practiceIdle(sex, variant);
+    const name = `play_${sex}_vocal${variant}`;
     const source = PNG.sync.read(readFileSync(new URL(`art-src/play_${sex}_vocal.png`, import.meta.url)));
     const sheet = blank(syllables.length * cell, cell), masks = blank(sheet.width, cell);
     for (const [i, shape] of syllables.entries()) {
@@ -250,9 +251,9 @@ export function buildVocal(mapsOnly = false, debugMap) {
       PNG.bitblt(scene.art, sheet, 0, 0, cell, cell, i * cell, 0);
       PNG.bitblt(scene.mask, masks, 0, 0, cell, cell, i * cell, 0);
     }
-    if (!mapsOnly) save(`room/play_${sex}_vocal.png`, sheet);
-    save(`room/play_${sex}_vocal.map.png`, masks, 0);
-    if (debugMap) debugMap(`play_${sex}_vocal.png`, masks.width, masks.height, masks.data.filter((_, i) => i % 4 === 0));
+    if (!mapsOnly) save(`room/${name}.png`, sheet);
+    save(`room/${name}.map.png`, masks, 0);
+    if (debugMap) debugMap(`${name}.png`, masks.width, masks.height, masks.data.filter((_, i) => i % 4 === 0));
   }
 }
 

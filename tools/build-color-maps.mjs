@@ -737,5 +737,5 @@ for (const [set, sex] of [['m', 'm'], ['f', 'f']]) {
 }
 buildKeyboard(true, debugDir ? writeDebug : undefined);
 buildVocal(true, debugDir ? writeDebug : undefined);
-count += 4;
+count += 8;
 console.log(`${count} mapas gerados`);

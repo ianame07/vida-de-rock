@@ -1027,3 +1027,520 @@ hook: PostToolUse
 hook: PostToolUse Completed
 codex
 The generated edit has six bald heads in the original layout. I’ll use the source hair masks to keep the original faces, clothing, and instruments intact in the saved sheet.
+exec
+/bin/zsh -lc "cat >/tmp/bald9_comp.py <<'PY'
+from bald9_inspect import *
+from PIL import ImageDraw
+import sys
+
+gp = Path.home()/'.codex/generated_images/01a21ec1-099b-7db0-8216-d204b904b3cc/exec-cc5aae2f-63fc-40d1-848e-a01ff8d2624b.png'
+source = np.array(sheet)
+gen = np.array(Image.open(gp).convert('RGB'))
+source2=source[::2,::2]
+gen2=np.uint8(np.median(gen.reshape(512,2,768,2,3),axis=(1,3)))
+assert np.array_equal(source,source2.repeat(2,0).repeat(2,1))
+# The segment cuts through boundaries shared with the hoods, neck, and raised arm.
+polys = [
+ [(125,130),(348,130),(348,260),(300,284),(262,282),(240,281),(130,265),(128,206)],
+ [(681,120),(902,120),(907,235),(865,280),(752,274),(720,264),(694,235),(680,218)],
+ [(1146,124),(1365,124),(1365,254),(1292,261),(1263,264),(1245,258),(1192,247),(1152,223)],
+ [(170,633),(379,631),(379,801),(349,828),(289,833),(250,826),(216,815),(168,792)],
+ [(675,630),(895,630),(890,788),(870,810),(796,827),(757,809),(718,807),(698,810),(677,784)],
+ [(1195,635),(1406,635),(1409,799),(1369,828),(1312,834),(1267,821),(1221,813),(1195,776)],
+]
+def polygon(points):
+    img=Image.new('1',(768,512))
+    ImageDraw.Draw(img).polygon([(x//2,y//2) for x,y in points],fill=1)
+    return np.asarray(img)
+full_masks=np.zeros(source2.shape[:2],bool)
+out=source2.copy()
+mask_debug=source2.copy()
+for i,box in enumerate(boxes):
+    box2=tuple(v//2 for v in box)
+    x1,y1,x2,y2 = box2
+    ax,ay=i%3*256,i//3*256
+    roi=np.s_[y1:y2,x1:x2]
+    labels = maps[i][::2,::2][y1-ay:y2-ay,x1-ax:x2-ax]
+    t=source2[roi]
+    g=gen2[roi]
+    poly=polygon(polys[i])[roi]
+    hair = (labels==2) & poly
+    dark = t[...,0]<168
+    dist=ndi.distance_transform_edt(~hair)
+    dface=ndi.distance_transform_edt(labels"'!=1)
+    dclothes=ndi.distance_transform_edt((labels!=3)&(labels!=4))
+    donor_is_dark=g[...,0]<150
+    big_change=np.max(np.abs(t.astype(int)-g.astype(int)),axis=-1)>30
+    # Include the antialiased hair edge and the old hair outline, with the semantic
+    # skin region and original non-hair outline protected.
+    edge = poly & (dist<=4.7) & (labels==0) & (dist<=dclothes+0.1) & (dist<=dface+1.8) & (dark|big_change)
+    mask=hair|edge
+    # Include isolated brown/dark pixels trapped inside the detected hair region.
+    filled=ndi.binary_fill_holes(mask) & (labels==0)
+    mask |= filled
+    out[roi][mask]=g[mask]
+    full_masks[roi] |= mask
+    mask_debug[roi][mask]=(t[mask].astype(int)+(240,35,140))//2
+def preview(img,path):
+    panels=Image.new('"'RGB',(720,450))
+    for i,(x1,y1,x2,y2) in enumerate(boxes):
+        panel=Image.fromarray(img[y1//2:y2//2,x1//2:x2//2]).resize((2*(x2//2-x1//2),2*(y2//2-y1//2)),Image.Resampling.NEAREST)
+        panels.paste(panel,(i%3*240,i//3*225))
+    panels.save(path)
+preview(out,'/tmp/bald9_composite.png')
+preview(mask_debug,'/tmp/bald9_masks.png')
+if len(sys.argv)>1:
+    result=out.repeat(2,0).repeat(2,1)
+    mask=full_masks.repeat(2,0).repeat(2,1)
+    assert np.array_equal(result[~mask],source[~mask])
+    print('Changed pixels',np.any(result"'!=source,axis=2).sum())
+    Image.fromarray(result).save(sys.argv[1])
+PY
+bash /tmp/bald9_python /tmp/bald9_comp.py' in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1608ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat >/tmp/bald9_grid.py <<'PY'
+from bald9_inspect import *
+from PIL import ImageDraw
+image=Image.open('/Users/rafaelduarteamaral/.codex/generated_images/01a21ec1-099b-7db0-8216-d204b904b3cc/exec-cc5aae2f-63fc-40d1-848e-a01ff8d2624b.png').convert('RGB')
+for i,b in enumerate(boxes):
+    x1,y1,x2,y2=b
+    w,h=(x2-x1)*2,(y2-y1)*2
+    out=Image.new('RGB',(2*(w+26),h+20))
+    for j,im in enumerate((sheet,image)):
+        l=j*(w+26)+26
+        out.paste(im.crop(b).resize((w,h),Image.Resampling.NEAREST),(l,20))
+        d=ImageDraw.Draw(out,'RGBA')
+        for x in range(x1,x2):
+            if x%10==0:
+                p=l+2*(x-x1)
+                d.line([(p,20),(p,h+20)],fill=(255,255,255,75))
+                d.text((p,0 if x%20==0 else 10),str(x),fill=(255,255,255))
+        for y in range(y1,y2):
+            if y%10==0:
+                p=20+2*(y-y1)
+                d.line([(l,p),(l+w,p)],fill=(255,255,255,75))
+                d.text((l-26,p-6),str(y),fill=(255,255,255))
+    out.save('/tmp/bald9_grid%d.png'%i)
+PY
+bash /tmp/bald9_python /tmp/bald9_grid.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1202ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/tmp/bald9_comp.py'
+s=open(p).read().replace('(130,265),(128,206)','(130,265),(126,205)').replace('(681,120),(902,120),(907,235)','(677,120),(906,120),(906,238)').replace('(1146,124),(1365,124),(1365,254),(1292,261),(1263,264),(1245,258),(1192,247),(1152,223)','(1146,124),(1365,124),(1365,260),(1332,276),(1304,264),(1273,265),(1245,256),(1192,247),(1151,228),(1144,197)').replace('(216,815),(168,792)','(211,818),(166,804)').replace('(718,807),(698,810),(677,784)','(714,810),(695,813),(672,800)')
+s=s.replace('def polygon(points):','''faces = [
+ [(143,218),(155,211),(176,212),(178,218),(192,219),(199,215),(220,215),(236,223),(243,227),(247,234),(231,264),(245,271),(253,269),(271,267),(271,277),(244,285),(140,285),(126,263)],
+ [(728,231),(742,230),(752,241),(756,246),(762,248),(778,236),(820,238),(828,249),(851,239),(862,236),(864,248),(860,262),(861,280),(843,289),(749,287),(728,267),(715,256),(717,237)],
+ [(1154,218),(1173,184),(1192,179),(1210,180),(1215,188),(1230,185),(1248,185),(1258,192),(1270,207),(1264,214),(1260,223),(1271,231),(1281,229),(1293,225),(1305,229),(1309,239),(1294,256),(1280,261),(1268,252),(1241,256),(1172,254)],
+ [(244,773),(265,776),(271,789),(275,786),(276,750),(280,742),(293,735),(310,736),(314,747),(327,746),(328,737),(349,736),(353,744),(354,770),(367,771),(366,815),(348,830),(292,835),(270,822),(246,817),(233,803),(231,788)],
+ [(750,774),(758,776),(765,786),(771,789),(775,751),(780,744),(794,740),(811,742),(824,751),(833,751),(843,745),(855,743),(862,753),(864,769),(877,780),(871,814),(856,827),(803,829),(766,815),(742,814),(732,801),(731,786),(738,777)],
+ [(1273,775),(1285,778),(1290,788),(1294,791),(1295,749),(1303,741),(1321,735),(1334,736),(1337,746),(1351,748),(1355,738),(1372,737),(1376,744),(1378,769),(1390,777),(1389,817),(1373,833),(1314,839),(1287,821),(1260,817),(1250,804),(1250,786)],
+]
+def polygon(points):''')
+s=s.replace('dark = t[...,0]<168','dark = t[...,0]<218')
+s=s.replace('edge = poly & (dist<=4.7) & (labels==0) & (dist<=dclothes+0.1) & (dist<=dface+1.8) & (dark|big_change)', '''face_guard = polygon(faces[i])[roi]
+    edge = poly & (dist<=9.0) & ((labels==0) | ((labels==1)&(t[...,0]<155))) & ((dist<=dclothes+1.25)|(dclothes>=5)) & dark & ~face_guard
+    # Only replace pixels assigned to the hair or its outline.
+    hair &= (labels"'!=1)'"''')
+open(p,'w').write(s)
+PY
+bash /tmp/bald9_python /tmp/bald9_comp.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1012ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "bash /tmp/bald9_python /tmp/bald9_comp.py /tmp/bald9_work.png
+sed \"s@image=Image.open(.*@image=Image.open('/tmp/bald9_work.png').convert('RGB')@; s@bald9_grid%d@bald9_compgrid%d@\" /tmp/bald9_grid.py >/tmp/bald9_compgrid.py
+bash /tmp/bald9_python /tmp/bald9_compgrid.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1513ms:
+Changed pixels 92912
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat >/tmp/bald9_colors.py <<'PY'
+from bald9_comp import *
+for i,pts in enumerate([[(213,185),(207,215),(193,258),(310,196),(142,158)],[(779,180),(822,222),(818,264),(882,165)],[(1232,160),(1236,180),(1236,219),(1339,196)],[(272,707),(309,728),(309,784),(197,698)],[(793,708),(802,733),(801,790),(698,706)],[(1304,715),(1333,735),(1329,780),(1200,696)]]):
+ for x,y in pts:
+  print(i,x,y,source[y,x],gen2[y//2,x//2],out[y//2,x//2])
+PY
+bash /tmp/bald9_python /tmp/bald9_colors.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 649ms:
+0 213 185 [111  80  76] [253 184 127] [253 184 127]
+0 207 215 [253 200 141] [250 186 133] [253 200 141]
+0 193 258 [253 192 136] [253 188 130] [253 192 136]
+0 310 196 [24 15 13] [241 176 127] [241 176 127]
+0 142 158 [239 178 128] [241 176 127] [239 178 128]
+1 779 180 [71 50 50] [253 184 126] [253 184 126]
+1 822 222 [241 165 112] [253 184 126] [241 165 112]
+1 818 264 [249 182 123] [253 187 127] [249 182 123]
+1 882 165 [240 178 128] [240 175 127] [240 178 128]
+2 1232 160 [71 48 45] [13  7  3] [13  7  3]
+2 1236 180 [245 184 133] [253 184 125] [245 184 133]
+2 1236 219 [249 184 131] [254 185 125] [249 184 131]
+2 1339 196 [38 25 26] [239 175 127] [239 175 127]
+3 272 707 [109  75  66] [253 185 127] [253 185 127]
+3 309 728 [248 203 154] [254 185 128] [248 203 154]
+3 309 784 [252 186 128] [254 187 129] [252 186 128]
+3 197 698 [234 179 131] [241 176 129] [234 179 131]
+4 793 708 [108  76  67] [253 185 127] [253 185 127]
+4 802 733 [19  8  5] [254 186 128] [254 186 128]
+4 801 790 [250 185 131] [253 185 127] [250 185 131]
+4 698 706 [239 182 135] [238 175 127] [239 182 135]
+5 1304 715 [84 55 48] [253 184 126] [253 184 126]
+5 1333 735 [248 186 134] [252 185 128] [248 186 134]
+5 1329 780 [252 189 133] [252 184 126] [252 189 133]
+5 1200 696 [239 178 128] [240 176 128] [239 178 128]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/tmp/bald9_comp.py'
+s=open(p).read()
+s=s.replace('def polygon(points):','''trim = [
+ [[(193,201),(217,202),(232,216),(225,218),(220,215),(203,214),(191,212)],
+  [(236,214),(252,215),(261,232),(253,238),(248,240),(243,227)],
+  [(131,174),(153,176),(149,199),(143,212),(136,219),(129,207)]],
+ [[(778,225),(810,207),(854,204),(863,228),(857,240),(847,239),(849,231),(807,232),(781,236)],
+  [(857,246),(881,245),(884,262),(862,265),(866,250)]],
+ [[(1157,151),(1201,154),(1190,174),(1174,185),(1166,192),(1158,189)],
+  [(1198,172),(1223,167),(1241,167),(1252,177),(1250,184),(1228,185),(1212,185),(1199,179)],
+  [(1257,189),(1276,190),(1294,204),(1289,219),(1275,225),(1269,230),(1263,226),(1269,212),(1272,209)],
+  [(1301,244),(1319,242),(1328,255),(1320,262),(1305,257)]],
+ [[(241,762),(254,749),(269,744),(276,729),(289,711),(305,694),(345,702),(352,722),(349,733),(329,734),(320,738),(309,731),(292,733),(278,745),(273,753),(270,769),(266,775),(259,770),(249,769)],
+  [(358,753),(376,752),(377,768),(365,774),(358,770)]],
+ [[(757,764),(760,744),(781,727),(793,710),(828,701),(852,708),(863,734),(854,740),(835,742),(825,746),(814,738),(793,736),(781,742),(775,751),(770,766),(770,780),(764,785)]],
+ [[(1277,764),(1285,744),(1304,726),(1319,709),(1347,698),(1371,713),(1381,733),(1367,735),(1354,735),(1347,743),(1337,743),(1331,734),(1317,733),(1302,741),(1293,748),(1290,765),(1291,780),(1284,783)],
+  [(1380,751),(1400,749),(1401,770),(1391,774),(1381,768)],[(1220,791),(1254,793),(1250,815),(1235,815)]],
+]
+def polygon(points):''')
+s=s.replace('    out[roi][mask]=g[mask]', '''    for patch in trim[i]:
+        patch_mask = polygon(patch)[roi]
+        mask |= patch_mask & ((labels==2) | (t[...,0]<233) | ((t[...,0]<251)&big_change))
+    # Reconstruct peach wall pixels from the surrounding wall in the original
+    # crop. Keep the generator's actual scalp outline and occluded hood edges.
+    safe_wall=(~mask) & (~face_guard) & (t[...,0]>=230) & (t[...,0]<=247) & (labels==0) & (t[...,1]>161) & (t[...,1]<196)
+    density=ndi.gaussian_filter(safe_wall.astype(float),5)
+    wall=np.stack([ndi.gaussian_filter(np.where(safe_wall,t[...,c],0).astype(float),5)/np.maximum(density,1e-8) for c in range(3)],axis=2)
+    next_to_dark=ndi.distance_transform_edt(g[...,0]>207)<1.5
+    wall_donor=(g[...,0]>=226)&(g[...,0]<248)&(g[...,1]<187)&(~next_to_dark)&(density>0.015)
+    # Remove the last AA halo on the old hair silhouette if the donor is wall.
+    mask |= poly & ~face_guard & (labels==0) & (dist<=10) & wall_donor & (np.max(np.abs(t.astype(float)-wall),axis=-1)>10)
+    fill=g.copy()
+    fill[wall_donor]=np.rint(wall[wall_donor]).astype(np.uint8)
+    scalp=(g[...,0]>=248)&(g[...,1]>=177)&(g[...,1]<202)&(g[...,2]>=114)
+    offsets=[(-1,4,5),(-3,-1,-3),(-3,-1,3),(-2,1,0),(-3,0,3),(-2,3,6)]
+    fill[scalp]=np.clip(g[scalp].astype(int)+offsets[i],0,255)
+    out[roi][mask]=fill[mask]''')
+open(p,'w').write(s)
+PY
+bash /tmp/bald9_python /tmp/bald9_comp.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+hook: PostToolUse
+ succeeded in 872ms:
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "bash /tmp/bald9_python /tmp/bald9_comp.py /tmp/bald9_work.png
+bash /tmp/bald9_python /tmp/bald9_compgrid.py
+stat -f '%z %m %N' m_bald9*" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 1216ms:
+Changed pixels 95016
+67419 1795812507 m_bald9.log
+1562 1795811315 m_bald9_prompt.txt
+479964 1795811301 m_bald9_tpl.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/tmp/bald9_comp.py'
+s=open(p).read()
+s=s.replace('def polygon(points):','''cleanup = [
+ [[(156,198),(177,194),(205,197),(219,203),(223,213),(213,215),(199,214),(178,219),(172,214),(156,212)],
+  [(223,210),(245,214),(258,221),(261,234),(253,236),(246,228),(241,223),(232,220),(226,216)]],
+ [[(775,220),(842,208),(846,229),(840,235),(821,239),(803,234),(777,237)],
+  [(848,210),(853,211),(860,219),(860,230),(855,232),(848,229)],
+  [(860,238),(875,241),(880,265),(858,266),(862,258),(863,246)]],
+ [[(1195,166),(1254,163),(1257,181),(1233,184),(1215,187),(1211,190),(1201,186),(1195,181)],
+  [(1262,191),(1295,194),(1294,217),(1285,221),(1277,224),(1267,232),(1262,229),(1266,222),(1274,213),(1273,204)],
+  [(1315,242),(1333,241),(1332,265),(1308,263),(1310,254)]],
+ [[(273,739),(282,726),(296,703),(341,706),(351,720),(346,735),(324,735),(313,733),(300,732),(287,734),(278,742)]],
+ [[(772,738),(786,718),(809,703),(845,708),(862,735),(842,739),(829,743),(815,739),(808,735),(794,735),(781,743),(776,747)]],
+ [[(1292,743),(1304,726),(1318,709),(1365,709),(1380,733),(1362,735),(1345,738),(1337,734),(1325,732),(1307,736),(1299,742)],
+  [(1230,805),(1242,801),(1252,808),(1255,814),(1251,818),(1233,818)]],
+]
+def polygon(points):''')
+s=s.replace('    fill=g.copy()', '''    for patch in cleanup[i]:
+        allowed = polygon(patch)[roi] & ((labels"'!=1) | ~face_guard)
+        mask |= allowed & ((g[...,0]>235) | ((t[...,0]<170)&(labels!=1))) & ((dist<10) | (t[...,0]<135))
+    fill=g.copy()'"''')
+s=s.replace('    out[roi][mask]=fill[mask]', '''    # Keep all original mouth, eye and brow pixels, and the ear's skin.
+    mask &= ~((labels==1)&face_guard)
+    mask &= (labels"'!=3)&(labels!=4)
+    out[roi][mask]=fill[mask]'"''')
+open(p,'w').write(s)
+PY
+bash /tmp/bald9_python /tmp/bald9_comp.py /tmp/bald9_work.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 838ms:
+Changed pixels 98328
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "cat >/tmp/bald9_dots.py <<'PY'
+from bald9_comp import *
+for x1,y1,x2,y2 in [(218,210,263,250),(840,210,883,273),(1248,195,1322,269),(1224,799,1256,823)]:
+ print('     ',''.join(str(x//10%10) if x%10==0 else ' ' for x in range(x1,x2,2)))
+ print('     ',''.join(str(x%10) for x in range(x1,x2,2)))
+ for y in range(y1,y2,2):
+  vals=[]
+  for x in range(x1,x2,2):
+   a=out[y//2,x//2,0]
+   b=gen2[y//2,x//2,0]
+   vals.append('X' if a<105 and b>175 else '#' if a<105 else 'd' if b<105 else '+' if a<220 else '.')
+  print(y,''.join(vals))
+PY
+bash /tmp/bald9_python /tmp/bald9_dots.py" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 554ms:
+       2    3    4    5    6 
+      80246802468024680246802
+210 .......................
+212 .......................
+214 .......................
+216 XX.....................
+218 XXX.XX.................
+220 ##X..++................
+222 ###X.....+.............
+224 ####X+...XX............
+226 ####X+...+XX...........
+228 +###X+....XX...........
+230 ..d#X......+X..........
+232 ..+X+......+X..........
+234 ...........XXX.........
+236 ...........XXX.........
+238 ..........+XXX.........
+240 ..........+XX.++++++++.
+242 .........+XXX##########
+244 .........+#X+##########
+246 .........d#############
+248 .........######+++#####
+      4    5    6    7    8 
+      0246802468024680246802
+210 ....####..............
+212 ....####..............
+214 ....####..............
+216 ....####..............
+218 ....####..............
+220 ....##d#..............
+222 ....##dd..............
+224 ....#d#d..............
+226 ....####..............
+228 ....####..............
+230 ....####..............
+232 ....####..............
+234 ....####..............
+236 .+X.####...X..........
+238 ########.X.X..........
+240 ########.X............
+242 ######d.+XX...........
+244 dddddd.+XXX...........
+246 ...ddd.+..............
+248 .++ddd.XXXX...........
+250 #X##dd+XXXX...........
+252 #X##dd+XXXX...........
+254 #X##ddXXX.............
+256 #X#dddXXX.............
+258 XX#dd#XXX.............
+260 XX#ddXXXX.............
+262 X##ddXXXX.............
+264 .ddddXXXX.............
+266 .ddd##XXX.............
+268 .ddd####X.+...........
+270 .ddd#####X+...........
+272 .dd#########X.........
+       5    6    7    8    9    0    1    2
+      8024680246802468024680246802468024680
+195 #####.................########.......
+197 .d###X................+++#####.......
+199 ..##X+..................+#####.......
+201 ..+#+...................+####+.......
+203 ...+....................+####+.......
+205 ........................+####+.......
+207 ..........X.............+####+.......
+209 ..........X.............+####+.......
+211 .........X..............+####+.......
+213 ........+X..............+####+.......
+215 .......+X...............+#####.......
+217 .......X................+#####.......
+219 ......+X................+#####.......
+221 .....+X.................+#####.......
+223 .....XX..++++++.........+#####.......
+225 ....+XX+#######dd.....X.+####+.......
+227 ....#########dddddd...+######+.......
+229 ....dd###dd#dddddddd...#######.......
+231 ....ddd##d....+dddddd.d######........
+233 ...ddddd....+.++.ddddd#####..........
+235 ..ddddd.....+++...dddd#####..........
+237 ..dddd............ddd#####+..........
+239 ..................dd######+..........
+241 .....XXXX+.......+dd######+..........
+243 ...++XXXXXX++..+XX######.............
+245 .++XXXXXXXXXXXXXXX######X............
+247 +##XXXXXXXXXXXXXX######XXX...........
+249 ###XXXXXXXXXXXX#######XXXXX..........
+251 #####XXXXXXXX#########XXXX...........
+253 #####################XXXXX...........
+255 ###################XXXXX.............
+257 ##################XXXXX+.............
+259 #################X+++................
+261 #####################+...............
+263 #######################X+............
+265 ########################+............
+267 ##########################+..........
+         3    4    5  
+      4680246802468024
+799 ...........+####
+801 ...........+####
+803 ...........+####
+805 ............++##
+807 ..............+#
+809 ...............#
+811 ................
+813 ................
+815 ................
+817 ................
+819 ..............X.
+821 ................
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "python3 - <<'PY'
+p='/tmp/bald9_comp.py'
+s=open(p).read()
+s=s.replace('def polygon(points):','''outline_repairs = [
+ [[(236,218),(246,218),(254,229),(256,241),(245,245),(237,244),(236,239),(239,233),(237,228)]],
+ [[(847,219),(855,219),(858,227),(848,227)],
+  [(865,234),(882,237),(885,252),(885,263),(867,268),(861,267),(861,260),(863,248),(864,241)]],
+ [[(1264,203),(1273,204),(1277,210),(1273,216),(1268,221),(1266,225),(1262,227),(1256,223),(1259,215)],
+  [(1310,246),(1323,243),(1332,246),(1338,260),(1321,263),(1309,258),(1301,254)]],
+ [],
+ [],
+ [[(1251,817),(1255,817),(1255,821),(1251,821)]],
+]
+def polygon(points):''')
+s=s.replace('    out[roi][mask]=fill[mask]','''    for patch in outline_repairs[i]:
+        repair=polygon(patch)[roi] & (labels"'!=3)&(labels!=4)
+        mask |= repair & ((t[...,0]<224) | ((g[...,0]<135)&(t[...,0]<240))) & ((dist<=11)|(t[...,0]<110))
+    out[roi][mask]=fill[mask]'"''')
+open(p,'w').write(s)
+PY
+bash /tmp/bald9_python /tmp/bald9_comp.py /tmp/bald9_work.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 930ms:
+Changed pixels 98524
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "bash /tmp/bald9_python /tmp/bald9_comp.py ./m_bald9.png
+bash /tmp/bald9_python - <<'PY'
+import numpy as np
+from PIL import Image
+from bald9_comp import source, full_masks, boxes, maps
+PY" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ exited 1 in 850ms:
+Changed pixels 98524
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+ModuleNotFoundError: No module named 'bald9_comp'
+
+hook: PostToolUse
+hook: PostToolUse Completed
+exec
+/bin/zsh -lc "bash /tmp/bald9_python - <<'PY'
+import sys
+sys.path.insert(0, '/tmp')
+import numpy as np
+from PIL import Image
+from bald9_comp import source, full_masks, boxes, maps
+path='m_bald9.png'
+im=Image.open(path)
+im.verify()
+im=Image.open(path)
+assert im.size==(1536,1024) and im.mode=='RGB'
+result=np.array(im)
+diff=np.any(result"'!=source,axis=2)
+assert not np.any(diff & ~full_masks.repeat(2,0).repeat(2,1))
+for i, (x0,y0,x1,y1) in enumerate(( (i%3*512,i//3*512,i%3*512+512,i//3*512+512) for i in range(6))):
+    changes=diff[y0:y1,x0:x1]
+    assert changes.any()
+    assert not np.any(changes & np.isin(maps[i],[3,4]))
+print('"'Verified valid PNG, 1536 × 1024, six edited cells, original pixels outside the mask.')
+PY
+ls -l m_bald9.png" in /Volumes/mac2/www/vida de rock/tools/room-hair/src
+ succeeded in 619ms:
+Verified valid PNG, 1536 × 1024, six edited cells, original pixels outside the mask.
+-rw-r--r--@ 1 rafaelduarteamaral  staff  451733 Nov 27 17:49 m_bald9.png
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+Saved [m_bald9.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/m_bald9.png>) as a 1536 × 1024 PNG. I used the built-in image editor to make all six heads bald, then composited the edits onto the original sheet. I verified that every pixel outside the edit masks matches the template.
+hook: Stop
+hook: Stop Completed
+tokens used
+72,284
+Saved [m_bald9.png](</Volumes/mac2/www/vida de rock/tools/room-hair/src/m_bald9.png>) as a 1536 × 1024 PNG. I used the built-in image editor to make all six heads bald, then composited the edits onto the original sheet. I verified that every pixel outside the edit masks matches the template.

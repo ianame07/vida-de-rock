@@ -1,0 +1,17 @@
+Use your image generation tool to produce ONE image, then save it in the current directory as blocks.png. Do not modify any other file.
+
+Attached images:
+1. ref_city.png — the art direction: a pixel-art map of a big Brazilian city (inspired by São Paulo) seen from high above, with orange tile-roof houses, apartment buildings with blue water tanks, trees, palm trees, purple jacarandá trees, paved sidewalks.
+2. style_room.png — a scene from our game. Match its pixel-art style exactly: chunky retro pixel art, flat colors, dark brown/near-black outlines, warm palette.
+
+Output: ONE image, 1536x1024 pixels, a 3x2 grid of six 512x512 cells with NO gaps, NO borders between cells, NO text, NO labels, NO letters, NO numbers. Same high top-down camera as ref_city.png (nearly straight down, tiny 3/4 tilt so building fronts barely show), same scale as ref_city.png (a single house is about 70-90 px wide).
+
+Every cell is exactly ONE city block that fills the WHOLE cell edge to edge: the outer ring of the cell, about 20 px wide on all four sides, is a light beige paved sidewalk with a dark outline curb drawn exactly along the cell border, with slightly rounded corners. Outside that curb there is nothing (the game draws the streets between blocks). No streets, no asphalt, no cars driving, no crosswalks inside the cells. Keep the lighting and palette consistent across all six cells.
+
+Cells (left to right, top row then bottom row):
+1. Residential block: two rows of four small houses with orange clay tile roofs and colorful walls (cream, yellow, pink, light blue), the top row faces the top sidewalk and the bottom row faces the bottom sidewalk, small front gardens, garage doors, a few palm trees and round green trees.
+2. Residential block, different arrangement: houses with orange roofs, some two-story, two purple jacarandá trees, gardens, a couple of parked cars inside driveways.
+3. Mixed block: a few orange-roof houses plus three small 4-story apartment buildings in salmon and beige with blue water tanks on the roofs, trees.
+4. Downtown block: four tall apartment buildings (beige, salmon, terracotta) seen from above, flat roofs with blue water tanks and small rooftop structures, trees around them.
+5. Downtown block, different: office and apartment towers with flat roofs, rooftop gardens, a small inner plaza with trees.
+6. FREE LOTS block: exactly six EMPTY rectangular lots of bare reddish-brown dirt arranged in 3 columns x 2 rows. Each lot is about 130 px wide and 170 px tall, outlined by a thin wooden fence, the top-row lots touch the top sidewalk and the bottom-row lots touch the bottom sidewalk, with a narrow grass strip with a few small round trees separating the two rows and the columns. The lots are COMPLETELY empty inside: no houses, no rocks, no objects, just flat dirt.

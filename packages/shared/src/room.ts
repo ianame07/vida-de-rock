@@ -70,7 +70,7 @@ export const ROOM = {
   objects: [
     {
       id: 'porta', name: 'Porta', x: 120, box: [26, 310, 187, 294], action: 'Sair',
-      msg: 'A porta leva do quarto à cidade.', availability: 'A cidade ainda está indisponível.',
+      msg: 'A porta leva do quarto à cidade.',
     },
     {
       id: 'guitarra', name: 'Guitarra', x: 760, box: [727, 450, 65, 200], action: 'Praticar',

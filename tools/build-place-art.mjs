@@ -1,0 +1,26 @@
+// Monta os fundos dos locais vistos por dentro a partir das imagens do Codex em tools/art-src/places.
+// Cada imagem (1536×1024) é ampliada para 1600 de largura e recortada em 1600×900 de modo que a linha
+// parede/chão caia em y = 600, a mesma do quarto — assim o personagem pisa no lugar certo.
+// Uso: node tools/build-place-art.mjs
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+
+const SRC = 'tools/art-src/places';
+const OUT = 'apps/web/public/assets/places';
+const WIDTH = 1600;
+const HEIGHT = 900;
+const FLOOR_LINE = 600;
+
+/** Linha parede/chão medida em cada imagem de origem (pixels a partir do topo). */
+const FLOOR_IN_SOURCE = { academia: 655, lanchonete: 695, skate: 690, show: 687 };
+
+fs.mkdirSync(OUT, { recursive: true });
+for (const [name, floor] of Object.entries(FLOOR_IN_SOURCE)) {
+  const src = `${SRC}/${name}.png`;
+  if (!floor || !fs.existsSync(src)) { console.warn(`pulando ${name}`); continue; }
+  const [w, h] = execFileSync('magick', ['identify', '-format', '%w %h', src]).toString().split(' ').map(Number);
+  const scaled = Math.round((h * WIDTH) / w);
+  const top = Math.max(0, Math.min(scaled - HEIGHT, Math.round((floor * WIDTH) / w) - FLOOR_LINE));
+  execFileSync('magick', [src, '-filter', 'point', '-resize', `${WIDTH}x${scaled}!`, '-crop', `${WIDTH}x${HEIGHT}+0+${top}`, '+repage', `${OUT}/${name}.png`]);
+  console.log(`${name}: recorte a partir de y=${top}`);
+}
