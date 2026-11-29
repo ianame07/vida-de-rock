@@ -1,15 +1,16 @@
-import { PRODUCTS, INSTRUMENTS, addPractice, isInstrument, type InstrumentId, type Place, type PlayerState, type Product } from '@vida-musical/shared';
+import { PRODUCTS, instrumentLabel, isInstrument, type Place, type PlayerState, type Product } from '@vida-musical/shared';
 import { h } from '../core/dom';
 import { savePlayer, saveCharacter } from '../core/save';
 import type { Game } from '../core/scene';
 import { assetUrl } from '../core/assets';
 
-const notes = ['Dó','Ré','Mi','Fá','Sol','Lá','Si','Dó ↑'];
-const frequencies = [261.63,293.66,329.63,349.23,392,440,493.88,523.25];
+import { noteLength, openStudioAudio, playStudioNote, studioInstruments, type StudioRequest } from '../scenes/studio-music';
+
 const action = (label: string, fn: () => void) => {
   const b = h('button', {type:'button',text:label}); b.onclick = fn; return b;
 };
-export function createVenue(place: Place, player: PlayerState, game: Game, refresh: () => void) {
+export function createVenue(place: Place, player: PlayerState, game: Game, refresh: () => void,
+  startStudio: (request: StudioRequest, signal: AbortSignal) => Promise<void>) {
   const stock = PRODUCTS.filter(p => p.shop === place.kind);
   const career = player.career;
   // As peças que o músico já trouxe do criador continuam disponíveis para reequipar.
@@ -27,31 +28,10 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   const notice = h('p', {role:'status'});
   const dialog = h('dialog', {class:'room-info venue-dialog','aria-labelledby':title.id}, title, body, notice, action('Voltar à sala',()=>dialog.close()));
   let sound: AudioContext | undefined;
-  let practice: InstrumentId | undefined;
-  let started = 0;
-  function finishPractice() {
-    if (!practice) return;
-    const elapsed = Math.max(0,(performance.now()-started)/1000);
-    addPractice(player, practice, elapsed);
-    practice = undefined;
-    savePlayer(player);
-    refresh();
-  }
+  let loading: AbortController | undefined;
   function silence() { if (sound) void sound.close(); sound = undefined; }
-  dialog.onclose = () => { finishPractice(); silence(); dialog.classList.remove('recording-booth'); };
-  function tone(n: number, delay = 0) {
-    sound ??= new AudioContext();
-    void sound.resume();
-    const osc = sound.createOscillator(), gain = sound.createGain();
-    const t = sound.currentTime + delay;
-    const waves: Record<InstrumentId, OscillatorType> = { baixo:'triangle', guitarra:'sawtooth', violao:'triangle', teclado:'sine', vocal:'sine', bateria:'triangle' };
-    osc.type = waves[practice ?? 'teclado'];
-    osc.frequency.value = frequencies[n]! * (practice === 'baixo' ? .5 : 1);
-    if (practice === 'bateria') osc.frequency.exponentialRampToValueAtTime(45,t+.12);
-    gain.gain.setValueAtTime(.001,t); gain.gain.exponentialRampToValueAtTime(.16,t+.015);
-    gain.gain.exponentialRampToValueAtTime(.001,t+.38);
-    osc.connect(gain); gain.connect(sound.destination); osc.start(t); osc.stop(t+.4);
-  }
+  function close() { loading?.abort(); silence(); dialog.classList.remove('recording-booth'); }
+  dialog.onclose = close;
   function shelf(items: Product[]) {
     body.replaceChildren();
     for (const item of items) {
@@ -102,35 +82,43 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   function studio(record: boolean) {
     dialog.classList.toggle('recording-booth',record);
     if (record) dialog.style.setProperty('--booth-art', 'url("' + assetUrl('places/estudio.png') + '")');
-    const take: number[]=[];
-    const times: number[]=[];
-    let firstNote = 0;
-    body.replaceChildren(h('p',{text:record?'Produtor: entre na cabine, dê um nome à faixa e toque sua melodia.':'Escolha um instrumento para começar o ensaio.'}));
-    const name=h('input',{placeholder:'Nome da música',maxlength:48,'aria-label':'Nome da música'});
-    if (record) body.append(name);
-    else {
-      const select=h('select',{'aria-label':'Instrumento'},...INSTRUMENTS.map(([id,label])=>h('option',{value:id,text:label})));
-      select.value=game.character?.instrumento ?? 'guitarra';
-      body.append(select, action('Iniciar ensaio',()=>{finishPractice(); if(isInstrument(select.value)) practice=select.value; started=performance.now();notice.textContent='Ensaio em andamento · a afinidade aumenta com o tempo.';}));
+    body.replaceChildren();
+    const launch = (label: string, choose: () => StudioRequest | undefined) => {
+      const button = action(label, async () => {
+        const request = choose();
+        if (!request) return;
+        button.disabled = true;
+        const pending = new AbortController();
+        loading = pending;
+        silence();
+        try {
+          await startStudio(request, pending.signal);
+          if (!pending.signal.aborted && dialog.open) dialog.close();
+        } catch {
+          if (!pending.signal.aborted) notice.textContent = 'Não foi possível preparar o estúdio. Tente novamente.';
+        } finally { button.disabled = false; }
+      });
+      body.append(button);
+    };
+    if (!record) {
+      const select = h('select', {'aria-label':'Instrumento'},
+        ...studioInstruments.map(id => h('option', {value:id, text:instrumentLabel(id)})));
+      select.value = studioInstruments.find(id => id === game.character?.instrumento) ?? 'guitarra';
+      body.append(h('label', {}, 'Instrumento para o ensaio', select));
+      launch('Iniciar ensaio', () => ({kind:'rehearsal', instrument:studioInstruments[select.selectedIndex]!}));
+      return;
     }
-    const keys=h('div',{class:'studio-keys'});
-    notes.forEach((label,i)=>keys.append(action(label,()=>{
-      if (!record && !practice) {notice.textContent='Inicie o ensaio primeiro.';return;}
-      tone(i);
-      if(record && take.length<128) {
-        if (!take.length) firstNote = performance.now();
-        times.push((performance.now()-firstNote)/1000);
-        take.push(i);
-        notice.textContent=take.length+' notas gravadas';
-      }
-    }))); body.append(keys);
-    if(record) {
-      body.append(action('Salvar gravação',()=>{
-        if(!name.value.trim() || !take.length){notice.textContent='Dê um nome e toque pelo menos uma nota.';return;}
-        career.songs.push({name:name.value.trim(),notes:take.slice(),times:times.slice()});savePlayer(player);studio(true);notice.textContent='Faixa salva.';
-      }));
-      for(const song of career.songs) body.append(action('▶ '+song.name,()=>{silence();song.notes.forEach((n,i)=>tone(n,song.times?.[i] ?? i*.28));}));
-    }
+    const name = h('input', {placeholder:'Nome da música', maxlength:48, 'aria-label':'Nome da música'});
+    body.append(h('label', {}, 'Nome da faixa', name));
+    launch('Gravar na cabine', () => {
+      if (!name.value.trim()) { notice.textContent = 'Dê um nome à faixa para começar.'; name.focus(); return; }
+      return {kind:'recording', name:name.value.trim()};
+    });
+    for (const song of career.songs) body.append(action('▶ ' + song.name, () => {
+      silence(); sound = openStudioAudio();
+      song.notes.forEach((n, i) => playStudioNote(sound, n, song.vocal ? 'vocal' : 'teclado',
+        song.vocal ? noteLength(song, i) : .38, song.times?.[i] ?? i * .28));
+    }));
   }
   const stations: {x:number;label:string;open:()=>void}[]=[];
   const station=(x:number,label:string,fn:()=>void)=>stations.push({x,label,open:()=>{title.textContent=label;notice.textContent='';fn();dialog.showModal();}});
@@ -142,5 +130,5 @@ export function createVenue(place: Place, player: PlayerState, game: Game, refre
   if(place.kind==='agencia')station(1100,'Conversar com Marina',agency);
   if(place.kind==='estudio'){station(540,'Ensaiar instrumentos',()=>studio(false));station(1130,'Produtor · cabine de gravação',()=>studio(true));}
   if(place.id==='2.0')station(800,'Apresentações agendadas',stage);
-  return {dialog,stations,close(){finishPractice();silence();}};
+  return {dialog, stations, close};
 }

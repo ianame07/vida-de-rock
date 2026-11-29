@@ -102,3 +102,6 @@ export function addPractice(player: PlayerState, instrument: InstrumentId, secon
 
 /** Folha de quadros do personagem tocando: uma por personagem (`m`/`f`) e instrumento. */
 export const practiceSheet = (set: 'm' | 'f', instrument: InstrumentId): string => `room/play_${set}_${instrument}.png`;
+
+export const practiceFrame = (seconds: number, count: number): number =>
+  Math.floor(seconds / PRACTICE.frameTime) % count;

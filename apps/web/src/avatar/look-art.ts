@@ -1,5 +1,6 @@
 import { HEAD_POSES, type CharacterLook } from '@vida-musical/shared';
 import { ctx2d } from '../core/dom';
+import { loadImage } from '../core/assets';
 import { headLayers, loadHeadLayers, LAYER_SIZE } from './compose';
 import { loadRecolored, type Palette } from './recolor';
 
@@ -14,21 +15,30 @@ type LookArt = Awaited<ReturnType<typeof loadRecolored>>;
 const cache = new Map<string, Promise<LookArt>>();
 
 /** Carrega um quadro ou uma folha de quadros do personagem já com o visual escolhido. */
-export function loadLookArt(path: string, look: CharacterLook, palette: Palette): Promise<LookArt> {
+export function loadLookArt(path: string, look: CharacterLook, palette: Palette, maskDir?: string): Promise<LookArt> {
   const poses = HEAD_POSES[look.sex][path.replace(/\.png$/, '')];
-  if (!poses || !hasCustomHead(look)) return loadRecolored(path, look.sex, palette);
+  const custom = poses && hasCustomHead(look);
+  if (!custom && !maskDir) return loadRecolored(path, look.sex, palette);
 
-  const key = `${path}|${look.hair}|${look.hairColor}|${look.face}|${look.skin}|${palette.map((c) => (c ? c.join(',') : '-')).join('|')}`;
+  const key = `${maskDir ?? ''}|${path}|${look.hair}|${look.hairColor}|${look.face}|${look.skin}|${palette.map((c) => (c ? c.join(',') : '-')).join('|')}`;
   let result = cache.get(key);
   if (!result) {
-    result = Promise.all([loadRecolored(path.replace(/\.png$/, '.bald.png'), look.sex, palette), loadHeadLayers(look)])
-      .then(([bald]) => {
-        const { hair, face } = headLayers(look);
+    const source = custom ? path.replace(/\.png$/, '.bald.png') : path;
+    const mask = maskDir ? loadImage(maskDir + '/' + source.split('/').pop()) : null;
+    result = Promise.all([loadRecolored(source, look.sex, palette), mask, custom && loadHeadLayers(look)])
+      .then(([base, cutout]) => {
         const canvas = document.createElement('canvas');
-        canvas.width = bald.width;
-        canvas.height = bald.height;
+        canvas.width = base.width;
+        canvas.height = base.height;
         const ctx = ctx2d(canvas);
-        ctx.drawImage(bald, 0, 0);
+        ctx.drawImage(base, 0, 0);
+        if (cutout) {
+          ctx.globalCompositeOperation = 'destination-in';
+          ctx.drawImage(cutout, 0, 0);
+          ctx.globalCompositeOperation = 'source-over';
+        }
+        if (!custom) return canvas;
+        const { hair, face } = headLayers(look);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         poses.forEach((pose, cell) => {

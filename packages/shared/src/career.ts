@@ -24,7 +24,7 @@ export const PRODUCTS: Product[] = [
 ];
 
 export interface Gig { name: string; at: number; paid: boolean }
-export interface Song { name: string; notes: number[]; times?: number[] }
+export interface Song { name: string; notes: number[]; times?: number[]; vocal?: boolean }
 export interface Career { owned: string[]; equipped: Record<string,string>; gigs: Gig[]; songs: Song[] }
 export function readCareer(raw?: Partial<Career> | null): Career {
   const owned = PRODUCTS.filter(p => Array.isArray(raw?.owned) && raw.owned.includes(p.id)).map(p => p.id);

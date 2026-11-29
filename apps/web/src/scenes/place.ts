@@ -1,14 +1,17 @@
 // Local da cidade visto por dentro (academia, lanchonete, pista de skate, show): o carro some na
 // chegada e o personagem aparece aqui, andando como no quarto. A saída leva de volta à cidade.
 import {
-  ANIMATIONS, PLACE_INTERIORS, ROOM, STAGE_HEIGHT, STAGE_WIDTH, classicLook, formatAddress, type CharacterLook,
+  ANIMATIONS, PLACE_INTERIORS, ROOM, STAGE_HEIGHT, STAGE_WIDTH, addPractice, classicLook, practiceSheet, formatAddress, type CharacterLook,
 } from '@vida-musical/shared';
+import { loadLookArt } from '../avatar/look-art';
+import { StudioPerformance } from './studio-performance';
+import { openStudioAudio, type StudioRequest } from './studio-music';
 import { lookPalette } from '../avatar/recolor';
 import { loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
 import { startTrip } from '../core/net';
-import { loadPlayer } from '../core/save';
+import { loadPlayer, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createDestinationDialog } from '../ui/destinations';
 import { createVenue } from '../ui/venue';
@@ -101,6 +104,45 @@ export const placeScene: Scene = (root, game) => {
   const fullscreen = h('button', { type: 'button', class: 'corner', title: 'Tela cheia', 'aria-label': 'Alternar tela cheia', text: '⛶' });
   fullscreen.onclick = toggleFullscreen;
 
+  let performance: StudioPerformance | undefined;
+  let studioResult = '';
+  const status = h('span', {role:'status'});
+  const stop = h('button', {type:'button'});
+  const studioControls = h('div', {class:'studio-transport', hidden:true}, status, stop);
+  stop.onclick = () => performance?.stop();
+
+  async function startStudio(request: StudioRequest, pending: AbortSignal) {
+    if (performance || !frames || !bg) throw new Error('Estúdio indisponível');
+    const audio = openStudioAudio();
+    try {
+      const set = artLook.sex === 'masculina' ? 'm' : 'f';
+      const [sheet, patch] = await Promise.all([
+        request.kind === 'rehearsal' ? loadLookArt(practiceSheet(set, request.instrument), artLook, palette, 'studio') : undefined,
+        request.kind === 'rehearsal' && (request.instrument === 'teclado' || request.instrument === 'bateria')
+          ? loadImage(`studio/${request.instrument}-space.png`) : undefined,
+      ]);
+      if (signal.aborted || pending.aborted || !venue.dialog.open) { if (audio) void audio.close(); return; }
+      performance = new StudioPerformance(request, x, dir, sheet, patch, frames, artLook.sex, audio, seconds => {
+        if (request.kind === 'rehearsal') { addPractice(player, request.instrument, seconds); savePlayer(player); }
+      }, song => {
+        player.career.songs.push(song);
+        savePlayer(player);
+        studioResult = 'Faixa salva · ' + song.name;
+      });
+      keys.clear(); velocity = gait = stride = 0;
+      studioResult = '';
+      stop.textContent = request.kind === 'rehearsal' ? 'Encerrar ensaio' : 'Cancelar gravação';
+      stop.disabled = false;
+      status.textContent = performance.label;
+      studioControls.hidden = false;
+      stage.classList.add('studio-active');
+      requestAnimationFrame(() => { if (performance && !signal.aborted) stop.focus({preventScroll:true}); });
+    } catch (error) {
+      if (audio) void audio.close();
+      throw error;
+    }
+  }
+
   let hud = createHud(null, player);
   const venue = createVenue(place, player, game, () => {
     const updated = createHud(frames ? portraitFrom(frames.idle[0]!) : null, player);
@@ -111,14 +153,14 @@ export const placeScene: Scene = (root, game) => {
         if (!signal.aborted && nextPalette.toString() === lookPalette(saved, player.career.equipped.outer).toString()) frames = loaded;
       }).catch(() => {});
     }
-  });
+  }, startStudio);
   const stands = venue.stations.map(station => {
     const button = h('button', {class:'venue-sign', type:'button', text:station.label});
     button.onclick = () => { keys.clear(); station.open(); };
     return {station, button};
   });
   const stage = h('div', { class: 'stage' },
-    canvas, hud, title, hint, exitControls, ...stands.map(s => s.button),
+    canvas, hud, title, hint, exitControls, studioControls, ...stands.map(s => s.button),
     h('div', { class: 'touch touch-move' }, left, right),
     h('div', { class: 'touch touch-act' }, interact),
     fullscreen,
@@ -127,7 +169,7 @@ export const placeScene: Scene = (root, game) => {
 
   const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
   const cameraTargetX = (): number => clamp(x - viewW / 2, 0, STAGE_WIDTH - viewW);
-  const blocked = (): boolean => dialog.open || destinations.el.open || venue.dialog.open;
+  const blocked = (): boolean => !!performance || dialog.open || destinations.el.open || venue.dialog.open;
 
   function placeControls(): void {
     for (const {station,button} of stands) {
@@ -197,6 +239,20 @@ export const placeScene: Scene = (root, game) => {
     const dt = last ? Math.min((t - last) / 1000, .05) : 0;
     last = t;
 
+    if (performance) {
+      performance.update(dt);
+      x = performance.x;
+      if (status.textContent !== performance.label) status.textContent = performance.label;
+      stop.disabled = performance.phase === 'rise' || performance.phase === 'leave';
+      if (performance.phase === 'done') {
+        dir = performance.direction;
+        const lastStation = performance.request.kind === 'rehearsal' ? 0 : 1;
+        performance.dispose(); performance = undefined;
+        studioControls.hidden = true; stage.classList.remove('studio-active');
+        stands[lastStation]?.button.focus({preventScroll:true});
+        hint.textContent = studioResult || hintDefault;
+      }
+    }
     const direction = blocked() ? 0 : Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
     if (blocked()) velocity = 0;
     advanceWalk(dt, direction * ROOM.walkSpeed);
@@ -214,6 +270,21 @@ export const placeScene: Scene = (root, game) => {
     ctx.setTransform(s, 0, 0, s, -Math.round(camX * s), -Math.round(camY * s));
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(bg, 0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+    if (performance) performance.draw(ctx);
+    else drawWalker(t);
+
+    const near = Math.abs(x - exit.x) < ROOM.interactRange && !performance;
+    if (near !== nearExit) {
+      nearExit = near;
+      exitControls.inert = !near;
+      exitControls.classList.toggle('visible', near);
+    }
+    const hideHint = near || blocked();
+    if (hint.hidden !== hideHint) hint.hidden = hideHint;
+  }
+
+  function drawWalker(t: number) {
+    if (!frames) return;
     ctx.fillStyle = '#38251f45';
     ctx.beginPath();
     ctx.ellipse(x, ROOM.floorY, 34 + 8 * gait, 7, 0, 0, Math.PI * 2);
@@ -225,20 +296,15 @@ export const placeScene: Scene = (root, game) => {
     ctx.scale(dir, 1);
     ctx.drawImage(list[Math.floor(index) % list.length]!, -ROOM.spriteDrawSize / 2, 0, ROOM.spriteDrawSize, ROOM.spriteDrawSize);
     ctx.restore();
-
-    const near = Math.abs(x - exit.x) < ROOM.interactRange;
-    if (near !== nearExit) {
-      nearExit = near;
-      exitControls.inert = !near;
-      exitControls.classList.toggle('visible', near);
-    }
-    const hideHint = near || blocked();
-    if (hint.hidden !== hideHint) hint.hidden = hideHint;
   }
 
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || destinations.el.open || venue.dialog.open) return;
     const k = e.key.toLowerCase();
+    if (performance) {
+      if (k === 'escape') { e.preventDefault(); performance.stop(); }
+      return;
+    }
     if (k === 'f') {
       e.preventDefault();
       if (!e.repeat) interactHere();
@@ -249,7 +315,10 @@ export const placeScene: Scene = (root, game) => {
   }, { signal });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()), { signal });
   window.addEventListener('blur', () => keys.clear(), { signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); }, { signal });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { keys.clear(); performance?.savePractice(); }
+  }, { signal });
+  window.addEventListener('pagehide', () => performance?.savePractice(), { signal });
   document.addEventListener('fullscreenchange', () => fullscreen.classList.toggle('active', isFullscreen()), { signal });
 
   const hold = (button: HTMLButtonElement, key: string): void => {
@@ -284,6 +353,7 @@ export const placeScene: Scene = (root, game) => {
   raf = requestAnimationFrame(loop);
 
   return () => {
+    performance?.dispose();
     venue.close();
     destinations.close();
     cancelAnimationFrame(raf);

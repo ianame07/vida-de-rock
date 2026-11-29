@@ -1,5 +1,5 @@
 import {
-  buildCity, ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, instrumentLabel, instrumentStation, practiceSheet,
+  buildCity, ANIMATIONS, ARC_MENU, DEFAULT_INSTRUMENT, INSTRUMENT_ART, PRACTICE, ROOM, STAGE_HEIGHT, STAGE_WIDTH, STAT_MAX, classicLook, instrumentIndex, instrumentLabel, instrumentStation, practiceFrame, practiceSheet,
   type AnimationName, type CharacterLook, type RoomObject,
 } from '@vida-musical/shared';
 import { loadEquippedAvatar } from '../avatar/compose';
@@ -572,7 +572,7 @@ export const roomScene: Scene = (root, game) => {
       // Quadro do personagem tocando, desenhado por cima do instrumento do quarto.
       const { cell, region } = INSTRUMENT_ART;
       const elapsed = Math.max(0, t - practiceStart) / 1000;
-      const frame = Math.floor(elapsed / PRACTICE.frameTime) % (playSheet.width / cell);
+      const frame = practiceFrame(elapsed, playSheet.width / cell);
       ctx.drawImage(playSheet, frame * cell, 0, cell, cell, region[0], region[1], region[2], region[3]);
     } else {
       ctx.save();
