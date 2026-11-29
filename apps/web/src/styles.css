@@ -294,16 +294,6 @@ canvas { image-rendering: pixelated; }
 .mission-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; }
 .mission-list li span { color: var(--pedal-gold); white-space: nowrap; }
 .room-info-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.chest-dialog { width: min(920px, calc(100vw - 20px)); padding: clamp(12px, 2vw, 24px); }
-.chest-dialog p { margin: 5px 0 10px; }
-.chest-dialog canvas { display: block; width: min(100%, calc(125dvh - 155px)); height: auto; margin: auto; touch-action: none; cursor: grab; outline: 2px solid #835942; }
-.chest-dialog canvas:active { cursor: grabbing; }
-.chest-dialog canvas:focus-visible { outline-color: #efb86b; }
-.chest-selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; }
-.chest-selection select { padding: 5px; border-radius: 4px; background: #f4d8b4; color: #39232a; }
-.chest-selection output { font-size: 12px; font-variant-numeric: tabular-nums; }
-.chest-dialog .room-info-actions { gap: 6px; }
-.chest-dialog .room-info-actions button:first-child { margin-right: auto; }
 .room-info button {
   min-height: 44px;
   padding: 7px 12px;
