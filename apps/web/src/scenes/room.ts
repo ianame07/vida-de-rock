@@ -9,7 +9,7 @@ import { lookPalette, type Palette } from '../avatar/recolor';
 import { loadImage } from '../core/assets';
 import { ctx2d, h } from '../core/dom';
 import { isFullscreen, toggleFullscreen } from '../core/fullscreen';
-import { loadAutoCollect, loadPlayer, saveAutoCollect, savePlayer } from '../core/save';
+import { loadAutoCollect, loadPlayer, resetLocalGame, saveAutoCollect, savePlayer } from '../core/save';
 import type { Scene } from '../core/scene';
 import { createHud } from '../ui/hud';
 import { interactionIcon } from '../ui/interaction-icon';
@@ -176,6 +176,33 @@ export const roomScene: Scene = (root, game) => {
   interact.setAttribute('aria-expanded', 'false');
   const fullscreen = h('button', { type: 'button', class: 'corner', title: 'Tela cheia', 'aria-label': 'Alternar tela cheia', text: '⛶' });
   fullscreen.onclick = toggleFullscreen;
+  const roomTools = h('div', { class: 'room-tools' }, fullscreen);
+  if (import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+    const reset = h('button', { type: 'button', class: 'corner dev-reset', text: 'Resetar',
+      title: 'Resetar partida de teste', 'aria-haspopup': 'dialog' });
+    roomTools.prepend(reset);
+    reset.onclick = () => {
+      closeMenu();
+      keys.clear();
+      dialogTitle.textContent = 'Resetar a partida?';
+      dialogText.textContent = 'Você voltará à criação de personagem. Atributos, moedas, compras, decoração, agenda e gravações deste navegador voltarão ao estado inicial.';
+      dialogOptions.hidden = true;
+      dialogStatus.hidden = true;
+      dialogClose.textContent = 'Cancelar';
+      dialogConfirm.textContent = 'Resetar partida';
+      dialogConfirm.hidden = false;
+      dialogConfirm.onclick = () => {
+        try {
+          resetLocalGame();
+        } catch {
+          dialogStatus.textContent = 'Não foi possível concluir o reset. Verifique o armazenamento deste navegador e tente novamente.';
+          dialogStatus.hidden = false;
+        }
+      };
+      dialog.showModal();
+      dialogClose.focus();
+    };
+  }
 
   let hud = createHud(null, player);
   const stage = h('div', { class: 'stage' },
@@ -183,7 +210,7 @@ export const roomScene: Scene = (root, game) => {
     hud, hint, ...objectControls.map(({ group }) => group), arc, wakeButton, practiceControls,
     h('div', { class: 'touch touch-move' }, left, right),
     h('div', { class: 'touch touch-act' }, interact),
-    fullscreen,
+    roomTools,
   );
   const screen = h('div', { class: 'room-screen' }, stage, dialog, destinations.el);
 
