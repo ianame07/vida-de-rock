@@ -4,6 +4,7 @@ export * from './piece-colors';
 export * from './player';
 export * from './practice';
 export * from './room';
+export * from './room-layout';
 export * from './head-poses';
 export * from './city';
 export * from './place';
